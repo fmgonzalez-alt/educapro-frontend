@@ -1,0 +1,211 @@
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { HomePage } from './pages/HomePage';
+import { CategoriasPage } from './pages/CategoriasPage';
+import { InformacionAcademica } from './pages/InformacionAcademica';
+import { ContactoPage } from './pages/ContactoPage';
+import { AjustesPage } from './pages/AjustesPage';
+import { AdminDashboard } from './pages/AdminDashboard';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { PagoExitoso } from './pages/PagoExitoso';
+import { LoginModal } from './components/LoginModal';
+
+// Componente para restringir acceso según sesión y rol (IE3.3.3)
+const RutaProtegida = ({ isLoggedIn, user, soloAdmin = false, onOpenLogin, children }) => {
+  if (!isLoggedIn || !user) {
+    return (
+      <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#fff' }}>
+        <h2>🔒 Acceso Restringido</h2>
+        <p style={{ margin: '1rem 0', color: '#cbd5e1' }}>
+          Debes iniciar sesión para acceder a esta sección institucional.
+        </p>
+        <button
+          onClick={onOpenLogin}
+          style={{
+            padding: '0.75rem 1.5rem',
+            backgroundColor: '#2563eb',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontWeight: 'bold'
+          }}
+        >
+          Iniciar Sesión
+        </button>
+      </div>
+    );
+  }
+
+  const esAdmin =
+    user.idRol === 1 ||
+    user.rol?.toUpperCase() === 'ADMIN' ||
+    user.rol?.toUpperCase() === 'ADMINISTRADOR' ||
+    user.email?.toLowerCase().includes('admin');
+
+  if (soloAdmin && !esAdmin) {
+    return (
+      <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#fff' }}>
+        <h2>⛔ Acceso Denegado (Solo Administradores)</h2>
+        <p style={{ margin: '1rem 0', color: '#cbd5e1' }}>
+          Tu perfil actual (<strong>{user.nombre}</strong>) no tiene permisos de Administrador para gestionar el catálogo ni los reportes.
+        </p>
+        <a
+          href="/"
+          style={{
+            display: 'inline-block',
+            padding: '0.75rem 1.5rem',
+            backgroundColor: '#334155',
+            color: '#fff',
+            borderRadius: '8px',
+            textDecoration: 'none'
+          }}
+        >
+          Volver al Inicio
+        </a>
+      </div>
+    );
+  }
+
+  return children;
+};
+
+export const App = () => {
+  // Restaurar sesión persistente desde localStorage al recargar (IE3.3.2)
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('educapro_user');
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(localStorage.getItem('educapro_user')));
+
+  const [cart, setCart] = useState(() => {
+    try {
+      const savedCart = localStorage.getItem('educapro_cart');
+      return savedCart ? JSON.parse(savedCart) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('educapro_cart', JSON.stringify(cart));
+  }, [cart]);
+
+  const handleLoginSuccess = (userData) => {
+    setUser(userData);
+    setIsLoggedIn(true);
+    localStorage.setItem('educapro_user', JSON.stringify(userData));
+    if (userData.token) {
+      localStorage.setItem('educapro_token', userData.token);
+    }
+  };
+
+  const handleUpdateUser = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem('educapro_user', JSON.stringify(updatedUser));
+  };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    setUser(null);
+    localStorage.removeItem('educapro_user');
+    localStorage.removeItem('educapro_token');
+  };
+
+  const handleAddToCart = (curso) => {
+    if (!cart.some(item => item.id === curso.id)) {
+      setCart([...cart, curso]);
+    }
+  };
+
+  const handleRemoveFromCart = (id) => {
+    setCart(cart.filter(item => item.id !== id));
+  };
+
+  const handleClearCart = () => {
+    setCart([]);
+  };
+
+  return (
+    <>
+      <Navbar 
+        cartCount={cart.length} 
+        isLoggedIn={isLoggedIn} 
+        user={user}
+        onOpenLogin={() => setIsModalOpen(true)} 
+        onLogout={handleLogout} 
+      />
+
+      <Routes>
+        <Route path="/" element={<HomePage onAddToCart={handleAddToCart} isLoggedIn={isLoggedIn} />} />
+        <Route 
+          path="/categorias" 
+          element={
+            <CategoriasPage 
+              onAddToCart={handleAddToCart} 
+              isLoggedIn={isLoggedIn} 
+              onOpenLogin={() => setIsModalOpen(true)} 
+            />
+          } 
+        />
+        <Route 
+          path="/informacion-academica" 
+          element={
+            <RutaProtegida isLoggedIn={isLoggedIn} user={user} onOpenLogin={() => setIsModalOpen(true)}>
+              <InformacionAcademica user={user} />
+            </RutaProtegida>
+          } 
+        />
+        <Route path="/contacto" element={<ContactoPage />} />
+        <Route 
+          path="/ajustes" 
+          element={
+            <AjustesPage 
+              user={user} 
+              isLoggedIn={isLoggedIn} 
+              onOpenLogin={() => setIsModalOpen(true)}
+              onUpdateUser={handleUpdateUser} 
+            />
+          } 
+        />
+        <Route 
+          path="/admin" 
+          element={
+            <RutaProtegida isLoggedIn={isLoggedIn} user={user} soloAdmin={true} onOpenLogin={() => setIsModalOpen(true)}>
+              <AdminDashboard />
+            </RutaProtegida>
+          } 
+        />
+        <Route 
+          path="/checkout" 
+          element={
+            <CheckoutPage 
+              cart={cart} 
+              user={user}
+              onRemove={handleRemoveFromCart} 
+              onClear={handleClearCart} 
+            />
+          } 
+        />
+        <Route path="/pago-exitoso" element={<PagoExitoso />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      <LoginModal 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        onLoginSuccess={handleLoginSuccess} 
+      />
+    </>
+  );
+};
+
+export default App;
