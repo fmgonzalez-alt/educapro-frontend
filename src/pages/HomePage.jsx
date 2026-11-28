@@ -2,8 +2,6 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 export const HomePage = () => {
-  // Paleta de la imagen 2 (Hortensias / In Color Balance):
-  // Borgoña (#5a2a43), Rosa Viejo (#c4738f), Rosa Claro (#e4b9c9), Lavanda (#9b83b3), Ciruela (#6e4775)
   const areas = [
     { 
       nombre: 'Tecnología', 
@@ -37,7 +35,6 @@ export const HomePage = () => {
       }}
     >
       <div className="container">
-        {/* Banner Principal con Tono Borgoña/Rosa Elegante */}
         <div 
           className="card border-0 text-white shadow-lg mb-5 overflow-hidden" 
           style={{ 
@@ -58,12 +55,11 @@ export const HomePage = () => {
             </span>
             <h1 className="fw-bold display-4 mb-3 text-white">EducaPro - Instituto de Formación</h1>
             <p className="lead max-w-2xl mx-auto" style={{ color: '#f3dbe3' }}>
-              Formación técnica y profesional de alto nivel. Transforma tu futuro laboral inscirbiéndote en nuestras especialidades.
+              Formación técnica y profesional de alto nivel. Transforma tu futuro laboral inscribiéndote en nuestras especialidades.
             </p>
           </div>
         </div>
 
-        {/* Áreas de Especialización */}
         <div className="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom" style={{ borderColor: '#6e4775' }}>
           <h3 className="fw-bold m-0" style={{ color: '#f3dbe3' }}>Áreas de Especialización</h3>
           <span className="small fw-semibold" style={{ color: '#e4b9c9' }}>Explora nuestros programas</span>

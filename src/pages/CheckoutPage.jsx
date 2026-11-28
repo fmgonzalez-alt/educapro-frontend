@@ -40,8 +40,25 @@ export const CheckoutPage = ({ cart, user, onRemove, onClear }) => {
       setProcesando(false);
     }
 
+    const comprobante = {
+      idOperacion: `OP-${Date.now().toString().slice(-6)}`,
+      estudiante: nombreAlumno,
+      rut: rutAlumno,
+      correo: user?.email || 'estudiante@educapro.cl',
+      sede: user?.sede || 'Sede Central / Online',
+      metodoPago,
+      cursos: cart.map((c) => ({
+        id: c.id,
+        codigo: c.codigo || c.id,
+        nombre: c.nombre,
+        profesor: c.profesor || 'Docente Asignado',
+        precio: c.precio
+      })),
+      total
+    };
+
     onClear();
-    navigate('/pago-exitoso');
+    navigate('/pago-exitoso', { state: { comprobante } });
   };
 
   if (cart.length === 0) {

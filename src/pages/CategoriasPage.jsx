@@ -4,7 +4,7 @@ import { PagoTarjetaModal } from '../components/PagoTarjetaModal';
 import { fetchCursosBackend } from '../services/api';
 import { cursosIniciales } from '../data/db';
 
-export const CategoriasPage = ({ onAddToCart, isLoggedIn, onOpenLogin }) => {
+export const CategoriasPage = ({ user, onAddToCart, isLoggedIn, onOpenLogin }) => {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const areaParam = queryParams.get('area') || 'Tecnología';
@@ -287,6 +287,7 @@ export const CategoriasPage = ({ onAddToCart, isLoggedIn, onOpenLogin }) => {
           isOpen={isPagoModalOpen}
           onClose={() => setIsPagoModalOpen(false)}
           curso={cursoSeleccionado}
+          user={user}
           onPagoExitoso={(curso) => onAddToCart(curso)}
         />
       </div>

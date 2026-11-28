@@ -32,13 +32,12 @@ export const InformacionAcademica = ({ user }) => {
         });
         setCursosMap(mapa);
 
-        // Filtrar por el estudiante logueado (confidencialidad según documento EducaPro)
         const idUsuarioActual = Number(user?.idUsuario || user?.id);
         const misInscripciones = idUsuarioActual
           ? insData.filter((i) => Number(i.idEstudiante || i.id_estudiante) === idUsuarioActual)
           : insData;
 
-        setInscripciones(misInscripciones.length > 0 ? misInscripciones : insData);
+        setInscripciones(misInscripciones);
         setCalificaciones(calData);
         setAsistencias(asiData);
         setCertificados(cerData);
@@ -177,11 +176,11 @@ export const InformacionAcademica = ({ user }) => {
                             {estadoObj.texto}
                           </span>
                         </td>
-                        <td>{notaObj ? <strong>{notaObj.nota}</strong> : <span className="text-muted">Pendiente</span>}</td>
+                        <td>{notaObj ? <strong>{notaObj.promedioFinal ?? notaObj.nota}</strong> : <span className="text-muted">Pendiente</span>}</td>
                         <td>{asistObj.length > 0 ? `${asistObj.length} sesión(es)` : <span className="text-muted">Sin registros</span>}</td>
                         <td>
                           {certObj ? (
-                            <span className="badge bg-success">Emitido ({certObj.codigoCertificado || 'OK'})</span>
+                            <span className="badge bg-success">Emitido ({certObj.codigoVerificacion || certObj.codigoCertificado || 'OK'})</span>
                           ) : (
                             <span className="text-muted small">En proceso</span>
                           )}

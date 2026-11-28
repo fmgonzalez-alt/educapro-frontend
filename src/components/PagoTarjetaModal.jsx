@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { crearInscripcionBackend } from '../services/api';
 
-export const PagoTarjetaModal = ({ isOpen, onClose, curso, onPagoExitoso }) => {
+export const PagoTarjetaModal = ({ isOpen, onClose, curso, user, onPagoExitoso }) => {
   const navigate = useNavigate();
   const [numeroTarjeta, setNumeroTarjeta] = useState('');
   const [fechaExp, setFechaExp] = useState('');
   const [cvv, setCvv] = useState('');
   const [error, setError] = useState('');
+  const [procesando, setProcesando] = useState(false);
 
   if (!isOpen || !curso) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const numLimpio = numeroTarjeta.replace(/\s/g, '');
@@ -30,9 +32,42 @@ export const PagoTarjetaModal = ({ isOpen, onClose, curso, onPagoExitoso }) => {
     }
 
     setError('');
-    onPagoExitoso(curso);
+    setProcesando(true);
+    try {
+      const idCursoNum = curso.idNumerico || Number(String(curso.id).replace(/\D/g, '')) || 1;
+      await crearInscripcionBackend({
+        idEstudiante: user?.idUsuario || 1,
+        idCurso: idCursoNum,
+        montoPagado: curso.precio
+      });
+    } catch (err) {
+      console.warn('No se pudo persistir inscripción en 8083 desde modal tarjeta:', err);
+    } finally {
+      setProcesando(false);
+    }
+
+    const comprobante = {
+      idOperacion: `OP-${Date.now().toString().slice(-6)}`,
+      estudiante: user?.nombre || 'Estudiante EducaPro',
+      rut: user?.rut || '12.345.678-9',
+      correo: user?.email || 'estudiante@educapro.cl',
+      sede: user?.sede || 'Sede Central / Online',
+      metodoPago: 'Tarjeta Crédito / Débito',
+      cursos: [
+        {
+          id: curso.id,
+          codigo: curso.codigo || curso.id,
+          nombre: curso.nombre,
+          profesor: curso.profesor || 'Docente Asignado',
+          precio: curso.precio
+        }
+      ],
+      total: curso.precio
+    };
+
+    if (onPagoExitoso) onPagoExitoso(curso);
     onClose();
-    navigate('/pago-exitoso');
+    navigate('/pago-exitoso', { state: { comprobante } });
   };
 
   return (
@@ -54,7 +89,6 @@ export const PagoTarjetaModal = ({ isOpen, onClose, curso, onPagoExitoso }) => {
 
               {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
 
-              {/* Número de Tarjeta */}
               <div className="mb-3">
                 <label className="form-label fw-semibold">Número de Tarjeta *</label>
                 <input 
@@ -68,7 +102,6 @@ export const PagoTarjetaModal = ({ isOpen, onClose, curso, onPagoExitoso }) => {
                 />
               </div>
 
-              {/* Fecha y CVV */}
               <div className="row g-2 mb-3">
                 <div className="col-6">
                   <label className="form-label fw-semibold">Vencimiento (MM/AA) *</label>
@@ -95,12 +128,13 @@ export const PagoTarjetaModal = ({ isOpen, onClose, curso, onPagoExitoso }) => {
                   />
                 </div>
               </div>
-
             </div>
 
             <div className="modal-footer bg-light rounded-bottom-4">
               <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
-              <button type="submit" className="btn btn-success fw-bold px-4">Pagar Matrícula</button>
+              <button type="submit" className="btn btn-success fw-bold px-4" disabled={procesando}>
+                {procesando ? 'Procesando...' : 'Pagar Matrícula'}
+              </button>
             </div>
           </form>
         </div>

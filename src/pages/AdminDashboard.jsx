@@ -99,7 +99,7 @@ export const AdminDashboard = () => {
 
     const payload = {
       ...nuevoCurso,
-      codigo: `CRS00${cursos.length + 1}`,
+      codigo: `CRS${String(Math.max(0, ...cursos.map(c => Number(String(c.codigo || c.id).replace(/\D/g, '')) || 0)) + 1).padStart(3, '0')}`,
       duracion: Number(nuevoCurso.duracion),
       precio: Number(nuevoCurso.precio),
       capacidadMax: Number(nuevoCurso.capacidadMax)
