@@ -1,211 +1,188 @@
-import React, { useState, useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { Navbar } from './components/Navbar';
-import { HomePage } from './pages/HomePage';
-import { CategoriasPage } from './pages/CategoriasPage';
-import { InformacionAcademica } from './pages/InformacionAcademica';
-import { ContactoPage } from './pages/ContactoPage';
-import { AjustesPage } from './pages/AjustesPage';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { PagoExitoso } from './pages/PagoExitoso';
-import { LoginModal } from './components/LoginModal';
+const API_USUARIOS = 'http://localhost:8081/api/v1/usuarios';
+const API_CURSOS = 'http://localhost:8082/api/v1/cursos';
+const API_ACADEMICO = 'http://localhost:8083/api/v1';
 
-// Componente para restringir acceso según sesión y rol (IE3.3.3)
-const RutaProtegida = ({ isLoggedIn, user, soloAdmin = false, onOpenLogin, children }) => {
-  if (!isLoggedIn || !user) {
-    return (
-      <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#fff' }}>
-        <h2>🔒 Acceso Restringido</h2>
-        <p style={{ margin: '1rem 0', color: '#cbd5e1' }}>
-          Debes iniciar sesión para acceder a esta sección institucional.
-        </p>
-        <button
-          onClick={onOpenLogin}
-          style={{
-            padding: '0.75rem 1.5rem',
-            backgroundColor: '#2563eb',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontWeight: 'bold'
-          }}
-        >
-          Iniciar Sesión
-        </button>
-      </div>
-    );
+const getToken = () => {
+  try {
+    const tokenDirecto = localStorage.getItem('educapro_token');
+    if (tokenDirecto) return tokenDirecto;
+    const savedUser = localStorage.getItem('educapro_user');
+    if (savedUser) return JSON.parse(savedUser)?.token || '';
+  } catch {
+    return '';
   }
-
-  const esAdmin =
-    user.idRol === 1 ||
-    user.rol?.toUpperCase() === 'ADMIN' ||
-    user.rol?.toUpperCase() === 'ADMINISTRADOR' ||
-    user.email?.toLowerCase().includes('admin');
-
-  if (soloAdmin && !esAdmin) {
-    return (
-      <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#fff' }}>
-        <h2>⛔ Acceso Denegado (Solo Administradores)</h2>
-        <p style={{ margin: '1rem 0', color: '#cbd5e1' }}>
-          Tu perfil actual (<strong>{user.nombre}</strong>) no tiene permisos de Administrador para gestionar el catálogo ni los reportes.
-        </p>
-        <a
-          href="/"
-          style={{
-            display: 'inline-block',
-            padding: '0.75rem 1.5rem',
-            backgroundColor: '#334155',
-            color: '#fff',
-            borderRadius: '8px',
-            textDecoration: 'none'
-          }}
-        >
-          Volver al Inicio
-        </a>
-      </div>
-    );
-  }
-
-  return children;
+  return '';
 };
 
-export const App = () => {
-  const [user, setUser] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem('educapro_user');
-      return savedUser ? JSON.parse(savedUser) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(localStorage.getItem('educapro_user')));
-
-  const [cart, setCart] = useState(() => {
-    try {
-      const savedCart = localStorage.getItem('educapro_cart');
-      return savedCart ? JSON.parse(savedCart) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  useEffect(() => {
-    localStorage.setItem('educapro_cart', JSON.stringify(cart));
-  }, [cart]);
-
-  const handleLoginSuccess = (userData) => {
-    setUser(userData);
-    setIsLoggedIn(true);
-    localStorage.setItem('educapro_user', JSON.stringify(userData));
-    if (userData.token) {
-      localStorage.setItem('educapro_token', userData.token);
-    }
+const authHeaders = (extra = {}) => {
+  const token = getToken();
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...extra
   };
-
-  const handleUpdateUser = (updatedUser) => {
-    setUser(updatedUser);
-    localStorage.setItem('educapro_user', JSON.stringify(updatedUser));
-  };
-
-  const handleLogout = () => {
-    setIsLoggedIn(false);
-    setUser(null);
-    localStorage.removeItem('educapro_user');
-    localStorage.removeItem('educapro_token');
-  };
-
-  const handleAddToCart = (curso) => {
-    if (!cart.some(item => item.id === curso.id)) {
-      setCart([...cart, curso]);
-    }
-  };
-
-  const handleRemoveFromCart = (id) => {
-    setCart(cart.filter(item => item.id !== id));
-  };
-
-  const handleClearCart = () => {
-    setCart([]);
-  };
-
-  return (
-    <>
-      <Navbar 
-        cartCount={cart.length} 
-        isLoggedIn={isLoggedIn} 
-        user={user}
-        onOpenLogin={() => setIsModalOpen(true)} 
-        onLogout={handleLogout} 
-      />
-
-      <Routes>
-        <Route path="/" element={<HomePage onAddToCart={handleAddToCart} isLoggedIn={isLoggedIn} />} />
-        <Route 
-          path="/categorias" 
-          element={
-            <CategoriasPage 
-              user={user}
-              onAddToCart={handleAddToCart} 
-              isLoggedIn={isLoggedIn} 
-              onOpenLogin={() => setIsModalOpen(true)} 
-            />
-          } 
-        />
-        <Route 
-          path="/informacion-academica" 
-          element={
-            <RutaProtegida isLoggedIn={isLoggedIn} user={user} onOpenLogin={() => setIsModalOpen(true)}>
-              <InformacionAcademica user={user} />
-            </RutaProtegida>
-          } 
-        />
-        <Route path="/contacto" element={<ContactoPage />} />
-        <Route 
-          path="/ajustes" 
-          element={
-            <AjustesPage 
-              user={user} 
-              isLoggedIn={isLoggedIn} 
-              onOpenLogin={() => setIsModalOpen(true)}
-              onUpdateUser={handleUpdateUser} 
-            />
-          } 
-        />
-        <Route 
-          path="/admin" 
-          element={
-            <RutaProtegida isLoggedIn={isLoggedIn} user={user} soloAdmin={true} onOpenLogin={() => setIsModalOpen(true)}>
-              <AdminDashboard />
-            </RutaProtegida>
-          } 
-        />
-        <Route 
-          path="/checkout" 
-          element={
-            <CheckoutPage 
-              cart={cart} 
-              user={user}
-              onRemove={handleRemoveFromCart} 
-              onClear={handleClearCart} 
-            />
-          } 
-        />
-        <Route path="/pago-exitoso" element={<PagoExitoso />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-
-      <LoginModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        onLoginSuccess={handleLoginSuccess} 
-      />
-    </>
-  );
 };
 
-export default App;
+// --- MS-USUARIOS (8081) ---
+export const loginUsuarioBackend = async ({ email, password }) => {
+  const res = await fetch(`${API_USUARIOS}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password })
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.mensaje || 'Credenciales inválidas o usuario inactivo');
+  }
+
+  const data = await res.json();
+  const u = data.usuario || data;
+  return {
+    ...u,
+    idUsuario: u.idUsuario ?? data.idUsuario,
+    nombre: `${u.nombre || ''} ${u.apellido || ''}`.trim() || u.email,
+    rol: (u.rol || data.rol || 'ESTUDIANTE').toUpperCase(),
+    token: data.token || ''
+  };
+};
+
+export const registrarUsuarioBackend = async (formData) => {
+  const payload = {
+    rut: formData.rut.trim(),
+    nombre: formData.nombre.trim(),
+    apellido: formData.apellido.trim(),
+    email: formData.email.trim().toLowerCase(),
+    password: formData.password,
+    rol: 'ESTUDIANTE',
+    idEstado: 1
+  };
+
+  const res = await fetch(API_USUARIOS, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    throw new Error('No se pudo registrar el usuario (verifica si el RUT o correo ya existen).');
+  }
+
+  return loginUsuarioBackend({ email: payload.email, password: payload.password });
+};
+
+// --- MS-CURSOS (8082) ---
+const IMAGENES_POR_AREA = {
+  'Tecnología': 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=500&auto=format&fit=crop',
+  'Diseño': 'https://images.unsplash.com/photo-1626785774573-4b799315345d?q=80&w=500&auto=format&fit=crop',
+  'Marketing': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=500&auto=format&fit=crop',
+  'Oficios Técnicos': 'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?q=80&w=500&auto=format&fit=crop',
+  'Administración': 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=500&auto=format&fit=crop'
+};
+
+const mapCursoFromBackend = (c) => {
+  const partes = (c.descripcion || '').split('|').map((p) => p.trim());
+  const area = partes.find((p) => IMAGENES_POR_AREA[p]) || 'Tecnología';
+  const horasPart = partes.find((p) => /\d+\s*horas/i.test(p));
+  const profPart = partes.find((p) => /^Prof\./i.test(p));
+
+  return {
+    id: c.codigo || `CRS00${c.idCurso}`,
+    idNumerico: c.idCurso,
+    codigo: c.codigo || `CRS00${c.idCurso}`,
+    nombre: c.nombre,
+    descripcion: c.descripcion || 'Programa de capacitación técnica y profesional EducaPro.',
+    area,
+    duracion: horasPart ? Number(horasPart.replace(/\D/g, '')) : 40,
+    precio: Number(c.precio || 0),
+    capacidadMax: c.cupoMaximo || 25,
+    profesor: profPart ? profPart.replace(/^Prof\.\s*/i, '') : 'Docente Asignado',
+    estado: c.idEstado === 1 ? 'Matriculado' : 'En curso',
+    imagen: IMAGENES_POR_AREA[area]
+  };
+};
+
+const mapCursoToBackend = (curso) => ({
+  codigo: curso.codigo,
+  nombre: curso.nombre,
+  descripcion: `${curso.area || 'Tecnología'} | ${curso.duracion || 40} horas | Prof. ${curso.profesor || 'Docente Asignado'}`,
+  precio: Number(curso.precio),
+  cupoMaximo: Number(curso.capacidadMax || 25),
+  idDocente: 2,
+  idEstado: 1
+});
+
+export const fetchCursosBackend = async () => {
+  const res = await fetch(API_CURSOS);
+  if (!res.ok) throw new Error('Error al obtener cursos');
+  const lista = await res.json();
+  return lista.map(mapCursoFromBackend);
+};
+
+export const crearCursoBackend = async (curso) => {
+  const res = await fetch(API_CURSOS, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(mapCursoToBackend(curso))
+  });
+  if (!res.ok) throw new Error('Error al crear curso (requiere rol ADMIN)');
+  return mapCursoFromBackend(await res.json());
+};
+
+export const actualizarCursoBackend = async (idNumerico, curso) => {
+  const res = await fetch(`${API_CURSOS}/${idNumerico}`, {
+    method: 'PUT',
+    headers: authHeaders(),
+    body: JSON.stringify(mapCursoToBackend(curso))
+  });
+  if (!res.ok) throw new Error('Error al actualizar curso');
+  return mapCursoFromBackend(await res.json());
+};
+
+export const eliminarCursoBackend = async (idNumerico) => {
+  const res = await fetch(`${API_CURSOS}/${idNumerico}`, {
+    method: 'DELETE',
+    headers: authHeaders()
+  });
+  if (!res.ok) throw new Error('Error al eliminar curso');
+};
+
+// --- MS-ACADEMICO (8083) ---
+export const fetchInscripcionesBackend = async () => {
+  const res = await fetch(`${API_ACADEMICO}/inscripciones`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Error al obtener inscripciones');
+  return res.json();
+};
+
+export const crearInscripcionBackend = async ({ idEstudiante, idCurso, montoPagado }) => {
+  const res = await fetch(`${API_ACADEMICO}/inscripciones`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({
+      idEstudiante,
+      idCurso,
+      montoPagado: Number(montoPagado || 0),
+      idEstado: 1
+    })
+  });
+  if (!res.ok) throw new Error('Error al registrar inscripción en MySQL');
+  return res.json();
+};
+
+export const fetchCalificacionesBackend = async () => {
+  const res = await fetch(`${API_ACADEMICO}/calificaciones`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Error al obtener calificaciones');
+  return res.json();
+};
+
+export const fetchAsistenciaBackend = async () => {
+  const res = await fetch(`${API_ACADEMICO}/asistencia`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Error al obtener asistencia');
+  return res.json();
+};
+
+export const fetchCertificadosBackend = async () => {
+  const res = await fetch(`${API_ACADEMICO}/certificados`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Error al obtener certificados');
+  return res.json();
+};

@@ -56,7 +56,7 @@ describe('InformacionAcademica', () => {
       screen.getByRole('heading', { name: /roles de gestión y administración/i })
     ).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 4 }).length).toBe(4);
-    expect(screen.getAllByRole('heading').length).toBe(11);
+    expect(screen.getAllByRole('heading').length).toBe(12);
   });
 
   it('muestra cargo, titular y cantidad de cada miembro del equipo', () => {
