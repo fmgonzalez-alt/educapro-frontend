@@ -34,17 +34,17 @@ export const PagoTarjetaModal = ({ isOpen, onClose, curso, user, onPagoExitoso }
     setError('');
     setProcesando(true);
     try {
-      const idCursoNum = curso.idNumerico || Number(String(curso.id).replace(/\D/g, '')) || 1;
       await crearInscripcionBackend({
-        idEstudiante: user?.idUsuario || 1,
-        idCurso: idCursoNum,
+        idEstudiante: user?.idUsuario,
+        idCurso: curso.idNumerico,
         montoPagado: curso.precio
       });
     } catch (err) {
-      console.warn('No se pudo persistir inscripción en 8083 desde modal tarjeta:', err);
-    } finally {
+      setError(`No se pudo completar la inscripción: ${err.message}`);
       setProcesando(false);
+      return;
     }
+    setProcesando(false);
 
     const comprobante = {
       idOperacion: `OP-${Date.now().toString().slice(-6)}`,

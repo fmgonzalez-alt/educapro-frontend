@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { getProductos, addProducto, deleteProducto } from '../data/db';
 import {
   fetchCursosBackend,
   crearCursoBackend,
@@ -9,6 +8,7 @@ import {
 
 export const AdminDashboard = () => {
   const [cursos, setCursos] = useState([]);
+  const [error, setError] = useState('');
   const [editandoCurso, setEditandoCurso] = useState(null);
   const [nuevoCurso, setNuevoCurso] = useState({
     nombre: '',
@@ -23,15 +23,11 @@ export const AdminDashboard = () => {
 
   const cargarCursos = async () => {
     try {
-      const remotos = await fetchCursosBackend();
-      if (remotos && remotos.length > 0) {
-        setCursos(remotos);
-        return;
-      }
-    } catch {
-      // Fallback local si el microservicio no responde
+      setCursos(await fetchCursosBackend());
+      setError('');
+    } catch (e) {
+      setError(e.message || 'No se pudo cargar el catálogo desde el servidor');
     }
-    setCursos(getProductos());
   };
 
   useEffect(() => {
@@ -74,65 +70,44 @@ export const AdminDashboard = () => {
     e.preventDefault();
     if (!nuevoCurso.nombre || !nuevoCurso.precio || !nuevoCurso.profesor) return;
 
-    if (editandoCurso) {
-      const payloadEdit = {
-        ...editandoCurso,
-        ...nuevoCurso,
-        duracion: Number(nuevoCurso.duracion),
-        precio: Number(nuevoCurso.precio),
-        capacidadMax: Number(nuevoCurso.capacidadMax)
-      };
-
-      try {
-        if (editandoCurso.idNumerico) {
-          await actualizarCursoBackend(editandoCurso.idNumerico, payloadEdit);
-          await cargarCursos();
-        } else {
-          setCursos(cursos.map((c) => (c.id === editandoCurso.id ? payloadEdit : c)));
-        }
-      } catch {
-        setCursos(cursos.map((c) => (c.id === editandoCurso.id ? payloadEdit : c)));
-      }
-      handleCancelarEdicion();
-      return;
-    }
-
-    const payload = {
-      ...nuevoCurso,
-      codigo: `CRS${String(Math.max(0, ...cursos.map(c => Number(String(c.codigo || c.id).replace(/\D/g, '')) || 0)) + 1).padStart(3, '0')}`,
-      duracion: Number(nuevoCurso.duracion),
-      precio: Number(nuevoCurso.precio),
-      capacidadMax: Number(nuevoCurso.capacidadMax)
-    };
-
     try {
-      await crearCursoBackend(payload);
+      if (editandoCurso) {
+        await actualizarCursoBackend(editandoCurso.idNumerico, {
+          ...editandoCurso,
+          ...nuevoCurso,
+          duracion: Number(nuevoCurso.duracion),
+          precio: Number(nuevoCurso.precio),
+          capacidadMax: Number(nuevoCurso.capacidadMax)
+        });
+      } else {
+        await crearCursoBackend({
+          ...nuevoCurso,
+          codigo: `CRS${String(Math.max(0, ...cursos.map(c => Number(String(c.codigo || c.id).replace(/\D/g, '')) || 0)) + 1).padStart(3, '0')}`,
+          duracion: Number(nuevoCurso.duracion),
+          precio: Number(nuevoCurso.precio),
+          capacidadMax: Number(nuevoCurso.capacidadMax)
+        });
+      }
       await cargarCursos();
-    } catch {
-      const actualizados = addProducto(payload);
-      setCursos(actualizados);
+      handleCancelarEdicion();
+    } catch (err) {
+      setError(err.message);
     }
-
-    handleCancelarEdicion();
   };
 
   const handleDelete = async (curso) => {
     try {
-      if (curso.idNumerico) {
-        await eliminarCursoBackend(curso.idNumerico);
-        await cargarCursos();
-        return;
-      }
-    } catch {
-      // Fallback local
+      await eliminarCursoBackend(curso.idNumerico);
+      await cargarCursos();
+    } catch (err) {
+      setError(err.message);
     }
-    const actualizados = deleteProducto(curso.id);
-    setCursos(actualizados);
   };
 
   return (
     <div className="container my-4">
       <h2 className="fw-bold mb-4">Panel Académico - Gestión de Cursos (CRUD)</h2>
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
       <div className="row g-4">
         <div className="col-12 col-lg-4">

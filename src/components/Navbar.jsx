@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { esAdmin as esAdminRol, rolDe } from '../utils/session';
 
 export const Navbar = ({ cartCount, isLoggedIn, user, onOpenLogin, onLogout }) => {
   const [isOpenSidebar, setIsOpenSidebar] = useState(false);
@@ -7,13 +8,9 @@ export const Navbar = ({ cartCount, isLoggedIn, user, onOpenLogin, onLogout }) =
   const toggleSidebar = () => setIsOpenSidebar(!isOpenSidebar);
   const closeSidebar = () => setIsOpenSidebar(false);
 
-  const rolUsuario = user?.rol?.toUpperCase() || '';
-  const esAdmin =
-    isLoggedIn &&
-    (user?.idRol === 1 ||
-      rolUsuario === 'ADMIN' ||
-      rolUsuario === 'ADMINISTRADOR' ||
-      user?.email?.toLowerCase().includes('admin'));
+  // El menú admin se muestra solo si el ROL del usuario es ADMIN (no se infiere del email)
+  const rolUsuario = rolDe(user);
+  const esAdmin = isLoggedIn && esAdminRol(user);
 
   return (
     <>

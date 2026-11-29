@@ -1,3 +1,7 @@
+import { getUser, esPersonal } from '../utils/session';
+
+export const EVENTO_SESION_EXPIRADA = 'educapro:sesion-expirada';
+
 const API_USUARIOS = 'http://localhost:8081/api/v1/usuarios';
 const API_CURSOS = 'http://localhost:8082/api/v1/cursos';
 const API_ACADEMICO = 'http://localhost:8083/api/v1';
@@ -23,9 +27,34 @@ const authHeaders = (extra = {}) => {
   };
 };
 
+// fetch que cierra la sesion si el backend responde 401 (token vencido o invalido)
+const fetchAuth = async (url, opts) => {
+  const res = await fetch(url, opts);
+  if (res.status === 401 && getToken()) {
+    localStorage.removeItem('educapro_token');
+    localStorage.removeItem('educapro_user');
+    window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
+  }
+  return res;
+};
+
+// Lee el mensaje de error que envia el backend (400 / 403 / 409 ...)
+const mensajeError = async (res, porDefecto) => {
+  const data = await res.json().catch(() => null);
+  return data?.mensaje || (res.status === 403 ? 'No tienes permisos para esta acción' : porDefecto);
+};
+
+// Renueva el token JWT (el backend valida el token vigente y emite uno nuevo)
+export const refrescarToken = async () => {
+  const res = await fetchAuth(`${API_USUARIOS}/refresh`, { method: 'POST', headers: authHeaders() });
+  if (!res.ok) throw new Error('No se pudo renovar la sesión');
+  const data = await res.json();
+  if (data.token) localStorage.setItem('educapro_token', data.token);
+};
+
 // --- MS-USUARIOS (8081) ---
 export const loginUsuarioBackend = async ({ email, password }) => {
-  const res = await fetch(`${API_USUARIOS}/login`, {
+  const res = await fetchAuth(`${API_USUARIOS}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: email.trim().toLowerCase(), password })
@@ -58,14 +87,14 @@ export const registrarUsuarioBackend = async (formData) => {
     idEstado: 1
   };
 
-  const res = await fetch(API_USUARIOS, {
+  const res = await fetchAuth(API_USUARIOS, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   });
 
   if (!res.ok) {
-    throw new Error('No se pudo registrar el usuario (verifica si el RUT o correo ya existen).');
+    throw new Error(await mensajeError(res, 'No se pudo registrar el usuario (verifica si el RUT o correo ya existen).'));
   }
 
   return loginUsuarioBackend({ email: payload.email, password: payload.password });
@@ -113,14 +142,14 @@ const mapCursoToBackend = (curso) => ({
 });
 
 export const fetchCursosBackend = async () => {
-  const res = await fetch(API_CURSOS);
+  const res = await fetchAuth(API_CURSOS);
   if (!res.ok) throw new Error('Error al obtener cursos');
   const lista = await res.json();
   return lista.map(mapCursoFromBackend);
 };
 
 export const crearCursoBackend = async (curso) => {
-  const res = await fetch(API_CURSOS, {
+  const res = await fetchAuth(API_CURSOS, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(mapCursoToBackend(curso))
@@ -130,7 +159,7 @@ export const crearCursoBackend = async (curso) => {
 };
 
 export const actualizarCursoBackend = async (idNumerico, curso) => {
-  const res = await fetch(`${API_CURSOS}/${idNumerico}`, {
+  const res = await fetchAuth(`${API_CURSOS}/${idNumerico}`, {
     method: 'PUT',
     headers: authHeaders(),
     body: JSON.stringify(mapCursoToBackend(curso))
@@ -140,7 +169,7 @@ export const actualizarCursoBackend = async (idNumerico, curso) => {
 };
 
 export const eliminarCursoBackend = async (idNumerico) => {
-  const res = await fetch(`${API_CURSOS}/${idNumerico}`, {
+  const res = await fetchAuth(`${API_CURSOS}/${idNumerico}`, {
     method: 'DELETE',
     headers: authHeaders()
   });
@@ -149,13 +178,13 @@ export const eliminarCursoBackend = async (idNumerico) => {
 
 // --- MS-ACADEMICO (8083) ---
 export const fetchInscripcionesBackend = async () => {
-  const res = await fetch(`${API_ACADEMICO}/inscripciones`, { headers: authHeaders() });
+  const res = await fetchAuth(`${API_ACADEMICO}/inscripciones${esPersonal(getUser()) ? '' : '/mis'}`, { headers: authHeaders() });
   if (!res.ok) throw new Error('Error al obtener inscripciones');
   return res.json();
 };
 
 export const crearInscripcionBackend = async ({ idEstudiante, idCurso, montoPagado }) => {
-  const res = await fetch(`${API_ACADEMICO}/inscripciones`, {
+  const res = await fetchAuth(`${API_ACADEMICO}/inscripciones`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({
@@ -165,24 +194,24 @@ export const crearInscripcionBackend = async ({ idEstudiante, idCurso, montoPaga
       idEstado: 1
     })
   });
-  if (!res.ok) throw new Error('Error al registrar inscripción en MySQL');
+  if (!res.ok) throw new Error(await mensajeError(res, 'Error al registrar inscripción'));
   return res.json();
 };
 
 export const fetchCalificacionesBackend = async () => {
-  const res = await fetch(`${API_ACADEMICO}/calificaciones`, { headers: authHeaders() });
+  const res = await fetchAuth(`${API_ACADEMICO}/calificaciones${esPersonal(getUser()) ? '' : '/mis'}`, { headers: authHeaders() });
   if (!res.ok) throw new Error('Error al obtener calificaciones');
   return res.json();
 };
 
 export const fetchAsistenciaBackend = async () => {
-  const res = await fetch(`${API_ACADEMICO}/asistencia`, { headers: authHeaders() });
+  const res = await fetchAuth(`${API_ACADEMICO}/asistencia${esPersonal(getUser()) ? '' : '/mis'}`, { headers: authHeaders() });
   if (!res.ok) throw new Error('Error al obtener asistencia');
   return res.json();
 };
 
 export const fetchCertificadosBackend = async () => {
-  const res = await fetch(`${API_ACADEMICO}/certificados`, { headers: authHeaders() });
+  const res = await fetchAuth(`${API_ACADEMICO}/certificados${esPersonal(getUser()) ? '' : '/mis'}`, { headers: authHeaders() });
   if (!res.ok) throw new Error('Error al obtener certificados');
   return res.json();
 };

@@ -27,18 +27,20 @@ export const CheckoutPage = ({ cart, user, onRemove, onClear }) => {
     setProcesando(true);
     try {
       for (const curso of cart) {
-        const idCursoNum = curso.idNumerico || Number(String(curso.id).replace(/\D/g, '')) || 1;
+        // El backend toma el id del estudiante desde el token JWT
         await crearInscripcionBackend({
-          idEstudiante: user?.idUsuario || 1,
-          idCurso: idCursoNum,
+          idEstudiante: user?.idUsuario,
+          idCurso: curso.idNumerico,
           montoPagado: curso.precio
         });
       }
     } catch (err) {
-      console.warn('No se pudo persistir en 8083, continuando flujo:', err);
-    } finally {
+      // Si el backend rechaza la inscripción (ej: ya inscrito, sesión expirada) NO se emite comprobante
+      alert(`No se pudo completar la inscripción: ${err.message}`);
       setProcesando(false);
+      return;
     }
+    setProcesando(false);
 
     const comprobante = {
       idOperacion: `OP-${Date.now().toString().slice(-6)}`,

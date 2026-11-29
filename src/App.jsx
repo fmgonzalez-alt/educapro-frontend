@@ -10,6 +10,8 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { PagoExitoso } from './pages/PagoExitoso';
 import { LoginModal } from './components/LoginModal';
+import { restaurarSesion, guardarSesion, guardarUsuario, limpiarSesion, getToken, segundosRestantes, esAdmin as esAdminRol } from './utils/session';
+import { refrescarToken, EVENTO_SESION_EXPIRADA } from './services/api';
 
 // Componente para restringir acceso según sesión y rol (IE3.3.3)
 const RutaProtegida = ({ isLoggedIn, user, soloAdmin = false, onOpenLogin, children }) => {
@@ -38,11 +40,8 @@ const RutaProtegida = ({ isLoggedIn, user, soloAdmin = false, onOpenLogin, child
     );
   }
 
-  const esAdmin =
-    user.idRol === 1 ||
-    user.rol?.toUpperCase() === 'ADMIN' ||
-    user.rol?.toUpperCase() === 'ADMINISTRADOR' ||
-    user.email?.toLowerCase().includes('admin');
+  // El acceso de administrador depende SOLO del rol que entrega el backend en el token
+  const esAdmin = esAdminRol(user);
 
   if (soloAdmin && !esAdmin) {
     return (
@@ -72,17 +71,9 @@ const RutaProtegida = ({ isLoggedIn, user, soloAdmin = false, onOpenLogin, child
 };
 
 export const App = () => {
-  // Restaurar sesión persistente desde localStorage al recargar (IE3.3.2)
-  const [user, setUser] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem('educapro_user');
-      return savedUser ? JSON.parse(savedUser) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(localStorage.getItem('educapro_user')));
+  // Sesión persistente: se restaura desde localStorage al recargar, solo si el token JWT sigue vigente (IE3.3.2)
+  const [user, setUser] = useState(() => restaurarSesion());
+  const isLoggedIn = Boolean(user);
 
   const [cart, setCart] = useState(() => {
     try {
@@ -100,25 +91,41 @@ export const App = () => {
   }, [cart]);
 
   const handleLoginSuccess = (userData) => {
-    setUser(userData);
-    setIsLoggedIn(true);
-    localStorage.setItem('educapro_user', JSON.stringify(userData));
-    if (userData.token) {
-      localStorage.setItem('educapro_token', userData.token);
-    }
+    setUser(guardarSesion(userData)); // guarda el token por separado y devuelve los datos del usuario
   };
 
   const handleUpdateUser = (updatedUser) => {
     setUser(updatedUser);
-    localStorage.setItem('educapro_user', JSON.stringify(updatedUser));
+    guardarUsuario(updatedUser);
   };
 
   const handleLogout = () => {
-    setIsLoggedIn(false);
+    limpiarSesion();
     setUser(null);
-    localStorage.removeItem('educapro_user');
-    localStorage.removeItem('educapro_token');
   };
+
+  // Cierra la sesión si el backend responde 401 o el token expira; renueva el token cuando le quedan menos de 10 minutos
+  useEffect(() => {
+    const alExpirar = () => setUser(null);
+    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+
+    const revisar = async () => {
+      const token = getToken();
+      if (!token) return;
+      const restante = segundosRestantes(token);
+      if (restante <= 0) {
+        limpiarSesion();
+        setUser(null);
+      } else if (restante < 600) {
+        try { await refrescarToken(); } catch { /* se reintenta en la siguiente revisión */ }
+      }
+    };
+    const id = setInterval(revisar, 60000);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+    };
+  }, []);
 
   const handleAddToCart = (curso) => {
     if (!cart.some(item => item.id === curso.id)) {
@@ -187,12 +194,14 @@ export const App = () => {
         <Route 
           path="/checkout" 
           element={
-            <CheckoutPage 
-              cart={cart} 
-              user={user}
-              onRemove={handleRemoveFromCart} 
-              onClear={handleClearCart} 
-            />
+            <RutaProtegida isLoggedIn={isLoggedIn} user={user} onOpenLogin={() => setIsModalOpen(true)}>
+              <CheckoutPage 
+                cart={cart} 
+                user={user}
+                onRemove={handleRemoveFromCart} 
+                onClear={handleClearCart} 
+              />
+            </RutaProtegida>
           } 
         />
         <Route path="/pago-exitoso" element={<PagoExitoso />} />
