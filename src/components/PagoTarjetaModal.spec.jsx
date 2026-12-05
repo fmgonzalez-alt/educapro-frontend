@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { PagoTarjetaModal } from './PagoTarjetaModal';
+import { instalarFetch, llamadas } from '../testing/fetchMock';
 
 const curso = { id: 1, nombre: 'Curso React', profesor: 'Ana', precio: 25000 };
 
@@ -76,13 +77,26 @@ describe('PagoTarjetaModal', () => {
     expect(screen.getByText(/código cvv válido/i)).toBeInTheDocument();
   });
 
-  it('con datos válidos llama a onPagoExitoso, onClose y navega', async () => {
+  it('con datos válidos registra la venta (POST /matriculas), llama a onPagoExitoso, onClose y navega', async () => {
     const user = userEvent.setup();
+    instalarFetch([['POST', '/C044', { idInscripcion: 5, montoPagado: 25000 }, 201]]);
     const { onPagoExitoso, onClose } = renderModal();
     await llenar(user, { tarjeta: '1234 5678 9012 3456', fecha: '12/28', cvv: '123' });
+    expect(await screen.findByText('Página de pago exitoso')).toBeInTheDocument();
     expect(onPagoExitoso).toHaveBeenCalledWith(curso);
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Página de pago exitoso')).toBeInTheDocument();
+    // los datos de la tarjeta NO viajan al backend
+    expect(llamadas('POST')[0].body).toEqual(jasmine.objectContaining({ metodoPago: 'Tarjeta' }));
+    expect(JSON.stringify(llamadas('POST')[0].body)).not.toContain('1234');
+  });
+
+  it('si el backend rechaza la venta muestra el error y no navega', async () => {
+    const user = userEvent.setup();
+    instalarFetch([['POST', '/C044', { mensaje: 'El estudiante ya esta inscrito en este curso' }, 409]]);
+    const { onPagoExitoso } = renderModal();
+    await llenar(user, { tarjeta: '1234567890123456', fecha: '12/28', cvv: '123' });
+    expect(await screen.findByText(/ya esta inscrito en este curso/i)).toBeInTheDocument();
+    expect(onPagoExitoso).not.toHaveBeenCalled();
   });
 
   it('llama a onClose al presionar Cancelar', async () => {

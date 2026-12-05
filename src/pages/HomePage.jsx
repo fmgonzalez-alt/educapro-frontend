@@ -35,7 +35,8 @@ export const HomePage = () => {
       }}
     >
       <div className="container">
-        <div 
+        <section 
+          aria-label="Presentación de EducaPro"
           className="card border-0 text-white shadow-lg mb-5 overflow-hidden" 
           style={{ 
             background: 'linear-gradient(135deg, rgba(90, 42, 67, 0.88), rgba(110, 71, 117, 0.92)), url("https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=1200&auto=format&fit=crop")',
@@ -58,27 +59,23 @@ export const HomePage = () => {
               Formación técnica y profesional de alto nivel. Transforma tu futuro laboral inscribiéndote en nuestras especialidades.
             </p>
           </div>
-        </div>
+        </section>
 
+        <section aria-labelledby="titulo-areas">
         <div className="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom" style={{ borderColor: '#6e4775' }}>
-          <h3 className="fw-bold m-0" style={{ color: '#f3dbe3' }}>Áreas de Especialización</h3>
+          <h2 id="titulo-areas" className="h3 fw-bold m-0 ep-titulo-seccion">Áreas de Especialización</h2>
           <span className="small fw-semibold" style={{ color: '#e4b9c9' }}>Explora nuestros programas</span>
         </div>
 
         <div className="row g-4">
           {areas.map((area, idx) => (
-            <div key={idx} className="col-12 col-sm-6 col-md-3">
-              <Link to={`/categorias?area=${area.nombre}`} className="text-decoration-none">
+            <article key={idx} className="col-12 col-sm-6 col-md-3">
+              <Link to={`/categorias?area=${area.nombre}`} className="text-decoration-none" aria-label={`Ver cursos de ${area.nombre}`}>
                 <div 
-                  className="card border-0 text-white shadow-lg overflow-hidden h-100"
+                  className="card ep-area border-0 text-white shadow-lg overflow-hidden h-100"
                   style={{
-                    height: '160px',
-                    borderRadius: '14px',
                     backgroundImage: `linear-gradient(rgba(42, 24, 36, 0.5), rgba(90, 42, 67, 0.85)), url("${area.imagen}")`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    border: `1px solid ${area.colorBadge}`,
-                    transition: 'transform 0.3s ease, box-shadow 0.3s ease'
+                    border: `1px solid ${area.colorBadge}`
                   }}
                 >
                   <div className="card-body d-flex flex-column align-items-center justify-content-center p-3 text-center">
@@ -88,13 +85,38 @@ export const HomePage = () => {
                     >
                       Especialidad
                     </span>
-                    <h4 className="fw-bold text-white m-0">{area.nombre}</h4>
+                    <h3 className="h4 fw-bold text-white m-0">{area.nombre}</h3>
                   </div>
                 </div>
               </Link>
-            </div>
+            </article>
           ))}
         </div>
+        </section>
+
+        <section className="mt-5" aria-labelledby="titulo-video">
+          <div className="row g-4 align-items-center">
+            <div className="col-12 col-lg-5">
+              <h2 id="titulo-video" className="h3 fw-bold ep-titulo-seccion">Clase de muestra</h2>
+              <p style={{ color: '#e4b9c9' }}>
+                Antes de matricularte en <strong>Fundamentos de Programación</strong>, revisa esta introducción a la
+                programación y a las ciencias de la computación (freeCodeCamp, en inglés con subtítulos).
+              </p>
+              <Link to="/categorias?area=Tecnología" className="btn btn-light ep-boton px-4">Ver cursos de Tecnología</Link>
+            </div>
+            <div className="col-12 col-lg-7">
+              <div className="ratio ratio-16x9 ep-video shadow-lg">
+                <iframe
+                  src="https://www.youtube-nocookie.com/embed/zOjov-2OZ0E"
+                  title="Introducción a la programación y a las ciencias de la computación"
+                  loading="lazy"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

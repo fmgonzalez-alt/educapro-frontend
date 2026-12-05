@@ -1,204 +1,42 @@
-import React, { useState, useEffect } from 'react';
-import {
-  fetchCursosBackend,
-  crearCursoBackend,
-  actualizarCursoBackend,
-  eliminarCursoBackend
-} from '../services/api';
+import React, { useState } from 'react';
+import { CursosAdmin } from '../components/admin/CursosAdmin';
+import { UsuariosAdmin } from '../components/admin/UsuariosAdmin';
+import { MatriculasAdmin } from '../components/admin/MatriculasAdmin';
+import { ReportesAdmin } from '../components/admin/ReportesAdmin';
+import { DocentesAdmin } from '../components/admin/DocentesAdmin';
 
-export const AdminDashboard = () => {
-  const [cursos, setCursos] = useState([]);
-  const [error, setError] = useState('');
-  const [editandoCurso, setEditandoCurso] = useState(null);
-  const [nuevoCurso, setNuevoCurso] = useState({
-    nombre: '',
-    area: 'Tecnología',
-    duracion: '',
-    precio: '',
-    capacidadMax: '',
-    profesor: '',
-    estado: 'Matriculado',
-    imagen: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=500&auto=format&fit=crop'
-  });
+const PESTANAS = [
+  { id: 'cursos', titulo: '📚 Cursos', componente: CursosAdmin },
+  { id: 'usuarios', titulo: '👥 Usuarios', componente: UsuariosAdmin },
+  { id: 'docentes', titulo: '🧑‍🏫 Docentes', componente: DocentesAdmin },
+  { id: 'matriculas', titulo: '🧾 Matrículas y ventas', componente: MatriculasAdmin },
+  { id: 'reportes', titulo: '📊 Reportes', componente: ReportesAdmin }
+];
 
-  const cargarCursos = async () => {
-    try {
-      setCursos(await fetchCursosBackend());
-      setError('');
-    } catch (e) {
-      setError(e.message || 'No se pudo cargar el catálogo desde el servidor');
-    }
-  };
-
-  useEffect(() => {
-    cargarCursos();
-  }, []);
-
-  const handleChange = (e) => {
-    setNuevoCurso({ ...nuevoCurso, [e.target.name]: e.target.value });
-  };
-
-  const handleEditarClick = (curso) => {
-    setEditandoCurso(curso);
-    setNuevoCurso({
-      nombre: curso.nombre,
-      area: curso.area || 'Tecnología',
-      duracion: curso.duracion || 40,
-      precio: curso.precio || 0,
-      capacidadMax: curso.capacidadMax || 25,
-      profesor: curso.profesor || '',
-      estado: curso.estado || 'Matriculado',
-      imagen: curso.imagen || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=500&auto=format&fit=crop'
-    });
-  };
-
-  const handleCancelarEdicion = () => {
-    setEditandoCurso(null);
-    setNuevoCurso({
-      nombre: '',
-      area: 'Tecnología',
-      duracion: '',
-      precio: '',
-      capacidadMax: '',
-      profesor: '',
-      estado: 'Matriculado',
-      imagen: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=500&auto=format&fit=crop'
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!nuevoCurso.nombre || !nuevoCurso.precio || !nuevoCurso.profesor) return;
-
-    try {
-      if (editandoCurso) {
-        await actualizarCursoBackend(editandoCurso.idNumerico, {
-          ...editandoCurso,
-          ...nuevoCurso,
-          duracion: Number(nuevoCurso.duracion),
-          precio: Number(nuevoCurso.precio),
-          capacidadMax: Number(nuevoCurso.capacidadMax)
-        });
-      } else {
-        await crearCursoBackend({
-          ...nuevoCurso,
-          codigo: `CRS${String(Math.max(0, ...cursos.map(c => Number(String(c.codigo || c.id).replace(/\D/g, '')) || 0)) + 1).padStart(3, '0')}`,
-          duracion: Number(nuevoCurso.duracion),
-          precio: Number(nuevoCurso.precio),
-          capacidadMax: Number(nuevoCurso.capacidadMax)
-        });
-      }
-      await cargarCursos();
-      handleCancelarEdicion();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleDelete = async (curso) => {
-    try {
-      await eliminarCursoBackend(curso.idNumerico);
-      await cargarCursos();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+/** Panel del administrador: cada pestaña es un componente con una sola responsabilidad. */
+export const AdminDashboard = ({ pestanaInicial = 'cursos' }) => {
+  const [activa, setActiva] = useState(pestanaInicial);
+  const Componente = (PESTANAS.find((p) => p.id === activa) || PESTANAS[0]).componente;
 
   return (
-    <div className="container my-4">
-      <h2 className="fw-bold mb-4">Panel Académico - Gestión de Cursos (CRUD)</h2>
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
-
-      <div className="row g-4">
-        <div className="col-12 col-lg-4">
-          <div className="card shadow-sm border-0 p-3">
-            <h5 className="fw-bold mb-3">
-              {editandoCurso ? `Editando: ${editandoCurso.codigo}` : 'Nuevo Curso'}
-            </h5>
-            <form onSubmit={handleSubmit}>
-              <div className="mb-2">
-                <label className="form-label small fw-semibold">Nombre del Curso</label>
-                <input type="text" className="form-control form-control-sm" name="nombre" value={nuevoCurso.nombre} onChange={handleChange} required />
-              </div>
-              <div className="mb-2">
-                <label className="form-label small fw-semibold">Área</label>
-                <select className="form-select form-select-sm" name="area" value={nuevoCurso.area} onChange={handleChange}>
-                  <option value="Tecnología">Tecnología</option>
-                  <option value="Diseño">Diseño</option>
-                  <option value="Marketing">Marketing</option>
-                  <option value="Oficios Técnicos">Oficios Técnicos</option>
-                  <option value="Administración">Administración</option>
-                </select>
-              </div>
-              <div className="mb-2">
-                <label className="form-label small fw-semibold">Profesor Asignado</label>
-                <input type="text" className="form-control form-control-sm" name="profesor" value={nuevoCurso.profesor} onChange={handleChange} required />
-              </div>
-              <div className="row g-2 mb-2">
-                <div className="col-6">
-                  <label className="form-label small fw-semibold">Horas</label>
-                  <input type="number" className="form-control form-control-sm" name="duracion" value={nuevoCurso.duracion} onChange={handleChange} required />
-                </div>
-                <div className="col-6">
-                  <label className="form-label small fw-semibold">Capacidad</label>
-                  <input type="number" className="form-control form-control-sm" name="capacidadMax" value={nuevoCurso.capacidadMax} onChange={handleChange} required />
-                </div>
-              </div>
-              <div className="mb-3">
-                <label className="form-label small fw-semibold">Precio (CLP)</label>
-                <input type="number" className="form-control form-control-sm" name="precio" value={nuevoCurso.precio} onChange={handleChange} required />
-              </div>
-              <div className="d-flex gap-2">
-                <button type="submit" className="btn btn-primary w-100 btn-sm">
-                  {editandoCurso ? 'Actualizar (PUT)' : 'Guardar Curso (POST)'}
-                </button>
-                {editandoCurso && (
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleCancelarEdicion}>
-                    Cancelar
-                  </button>
-                )}
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <div className="col-12 col-lg-8">
-          <div className="card shadow-sm border-0 p-3 table-responsive">
-            <h5 className="fw-bold mb-3">Cursos Registrados en MySQL</h5>
-            <table className="table table-hover align-middle">
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Curso</th>
-                  <th>Área</th>
-                  <th>Profesor</th>
-                  <th>Precio</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cursos.map((c) => (
-                  <tr key={c.id}>
-                    <td><code>{c.codigo || c.id}</code></td>
-                    <td className="fw-semibold">{c.nombre}</td>
-                    <td><span className="badge bg-light text-dark border">{c.area}</span></td>
-                    <td>{c.profesor}</td>
-                    <td>${c.precio?.toLocaleString('es-CL')}</td>
-                    <td className="d-flex gap-1">
-                      <button className="btn btn-outline-primary btn-sm" onClick={() => handleEditarClick(c)}>
-                        Editar
-                      </button>
-                      <button className="btn btn-outline-danger btn-sm" onClick={() => handleDelete(c)}>
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+    <div className="container-fluid px-3 px-lg-5 my-4">
+      <h2 className="fw-bold mb-3">Panel de Administración</h2>
+      <ul className="nav nav-tabs mb-4" role="tablist">
+        {PESTANAS.map((p) => (
+          <li className="nav-item" key={p.id} role="presentation">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activa === p.id}
+              className={`nav-link fw-semibold ${activa === p.id ? 'active' : ''}`}
+              onClick={() => setActiva(p.id)}
+            >
+              {p.titulo}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Componente />
     </div>
   );
 };

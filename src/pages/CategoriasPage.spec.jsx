@@ -1,22 +1,25 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { CategoriasPage } from './CategoriasPage';
+import { instalarFetch } from '../testing/fetchMock';
 
 const renderPagina = ({ ruta = '/categorias', ...props } = {}) => {
   const onAddToCart = jasmine.createSpy('onAddToCart');
+  const onRemoveFromCart = jasmine.createSpy('onRemoveFromCart');
   const onOpenLogin = jasmine.createSpy('onOpenLogin');
   render(
     <MemoryRouter initialEntries={[ruta]}>
       <CategoriasPage
         isLoggedIn={true}
         onAddToCart={onAddToCart}
+        onRemoveFromCart={onRemoveFromCart}
         onOpenLogin={onOpenLogin}
         {...props}
       />
     </MemoryRouter>
   );
-  return { onAddToCart, onOpenLogin };
+  return { onAddToCart, onRemoveFromCart, onOpenLogin };
 };
 
 describe('CategoriasPage - sin sesión', () => {
@@ -109,9 +112,11 @@ describe('CategoriasPage - modal de pago', () => {
     expect(screen.queryByRole('heading', { name: /pago de matrícula/i })).not.toBeInTheDocument();
   });
 
-  it('completa el pago, llama a onAddToCart con el curso y cierra el modal', async () => {
+  it('completa el pago, quita el curso pagado del carrito y cierra el modal', async () => {
     const user = userEvent.setup();
-    const { onAddToCart } = renderPagina();
+    // Simula la venta en el backend (POST /matriculas a traves del gateway)
+    instalarFetch([['POST', '/C044', { idInscripcion: 1, montoPagado: 250000 }, 201]]);
+    const { onAddToCart, onRemoveFromCart } = renderPagina();
 
     await user.click(screen.getByRole('button', { name: /^matricular$/i }));
     await user.type(screen.getByPlaceholderText('1234 5678 9012 3456'), '1234567890123456');
@@ -119,7 +124,8 @@ describe('CategoriasPage - modal de pago', () => {
     await user.type(screen.getByPlaceholderText('123'), '123');
     await user.click(screen.getByRole('button', { name: /pagar matrícula/i }));
 
-    expect(onAddToCart).toHaveBeenCalledWith(jasmine.objectContaining({ id: 'CRS001' }));
+    await waitFor(() => expect(onRemoveFromCart).toHaveBeenCalledWith('CRS001'));
+    expect(onAddToCart).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: /pago de matrícula/i })).not.toBeInTheDocument();
   });
 });

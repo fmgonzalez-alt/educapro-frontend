@@ -1,11 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   fetchInscripcionesBackend,
   fetchCalificacionesBackend,
   fetchAsistenciaBackend,
   fetchCertificadosBackend,
-  fetchCursosBackend
+  fetchCursosBackend,
+  anularMatricula,
+  solicitarRecuperacion,
+  misPagos,
+  formatoCLP
 } from '../services/api';
+import { descargarCertificado } from '../utils/certificado';
+
+/** Texto del pago de una matrícula según su estado en el servicio de pagos. */
+const textoPago = (ins, pago) => {
+  const metodo = ins.metodoPago && ins.metodoPago !== 'No informado' ? ins.metodoPago : 'Pago';
+  const estado = pago?.estado || (ins.metodoPago === 'Efectivo' ? 'PENDIENTE' : 'PAGADO');
+  if (estado === 'PENDIENTE') return `${metodo} · pagar en sucursal`;
+  if (estado === 'REEMBOLSADO') return `${metodo} · reembolsado`;
+  if (estado === 'ANULADO') return `${metodo} · sin cobro`;
+  return `${metodo} · pagado`;
+};
 
 export const InformacionAcademica = ({ user }) => {
   const [inscripciones, setInscripciones] = useState([]);
@@ -13,48 +28,108 @@ export const InformacionAcademica = ({ user }) => {
   const [asistencias, setAsistencias] = useState([]);
   const [certificados, setCertificados] = useState([]);
   const [cursosMap, setCursosMap] = useState({});
+  const [pagoPorMatricula, setPagoPorMatricula] = useState({});
   const [cargando, setCargando] = useState(true);
+  const [anulando, setAnulando] = useState(null);
+  const [recuperando, setRecuperando] = useState(null);
+  const [motivo, setMotivo] = useState('');
+  const [aviso, setAviso] = useState(null);
+
+  const cargarDatosAcademicos = useCallback(async () => {
+    try {
+      const [insData, calData, asiData, cerData, curData, pagData] = await Promise.all([
+        fetchInscripcionesBackend().catch(() => []),
+        fetchCalificacionesBackend().catch(() => []),
+        fetchAsistenciaBackend().catch(() => []),
+        fetchCertificadosBackend().catch(() => []),
+        fetchCursosBackend().catch(() => []),
+        misPagos().catch(() => [])
+      ]);
+      setPagoPorMatricula(Object.fromEntries((pagData || []).map((p) => [p.idInscripcion, p])));
+
+      const mapa = {};
+      curData.forEach((c) => {
+        mapa[c.idNumerico] = c;
+      });
+      setCursosMap(mapa);
+
+      const idUsuarioActual = Number(user?.idUsuario || user?.id);
+      const misInscripciones = idUsuarioActual
+        ? insData.filter((i) => Number(i.idEstudiante || i.id_estudiante) === idUsuarioActual)
+        : insData;
+
+      setInscripciones(misInscripciones);
+      setCalificaciones(calData);
+      setAsistencias(asiData);
+      setCertificados(cerData);
+    } finally {
+      setCargando(false);
+    }
+  }, [user]);
 
   useEffect(() => {
-    const cargarDatosAcademicos = async () => {
-      try {
-        const [insData, calData, asiData, cerData, curData] = await Promise.all([
-          fetchInscripcionesBackend().catch(() => []),
-          fetchCalificacionesBackend().catch(() => []),
-          fetchAsistenciaBackend().catch(() => []),
-          fetchCertificadosBackend().catch(() => []),
-          fetchCursosBackend().catch(() => [])
-        ]);
-
-        const mapa = {};
-        curData.forEach((c) => {
-          mapa[c.idNumerico] = c;
-        });
-        setCursosMap(mapa);
-
-        const idUsuarioActual = Number(user?.idUsuario || user?.id);
-        const misInscripciones = idUsuarioActual
-          ? insData.filter((i) => Number(i.idEstudiante || i.id_estudiante) === idUsuarioActual)
-          : insData;
-
-        setInscripciones(misInscripciones);
-        setCalificaciones(calData);
-        setAsistencias(asiData);
-        setCertificados(cerData);
-      } finally {
-        setCargando(false);
-      }
-    };
-
     cargarDatosAcademicos();
-  }, [user]);
+  }, [cargarDatosAcademicos]);
+
+  // Devolución: el estudiante puede anular su matrícula mientras el curso no comienza (reembolso 100%)
+  const confirmarAnulacion = async (e) => {
+    e.preventDefault();
+    if (!motivo.trim()) {
+      setAviso({ tipo: 'warning', texto: 'Indica el motivo de la anulación.' });
+      return;
+    }
+    try {
+      const r = await anularMatricula(anulando, motivo.trim());
+      setAviso({ tipo: 'success', texto: `Matrícula #${r.idInscripcion} anulada. Se te devolverán ${formatoCLP(r.montoReembolsado)}.` });
+      setAnulando(null);
+      setMotivo('');
+      await cargarDatosAcademicos();
+    } catch (err) {
+      setAviso({ tipo: 'danger', texto: err.message });
+    }
+  };
+
+  // Flujo del caso: Reprobado -> "solicitar recuperación"
+  const confirmarRecuperacion = async (e) => {
+    e.preventDefault();
+    if (!motivo.trim()) {
+      setAviso({ tipo: 'warning', texto: 'Indica el motivo de la solicitud de recuperación.' });
+      return;
+    }
+    try {
+      await solicitarRecuperacion(recuperando, motivo.trim());
+      setAviso({ tipo: 'success', texto: 'Solicitud de recuperación enviada. Administración la revisará.' });
+      setRecuperando(null);
+      setMotivo('');
+      await cargarDatosAcademicos();
+    } catch (err) {
+      setAviso({ tipo: 'danger', texto: err.message });
+    }
+  };
+
+  // Flujo del caso: Certificado -> "Descargar certificado"
+  const handleDescargar = (ins, cursoInfo, notaObj, certObj) => {
+    const abierto = descargarCertificado({
+      estudiante: user?.nombre || 'Estudiante',
+      rut: user?.rut,
+      curso: cursoInfo.nombre,
+      codigoCurso: cursoInfo.codigo,
+      horas: cursoInfo.duracion,
+      profesor: cursoInfo.profesor,
+      nota: notaObj?.promedioFinal,
+      codigo: certObj.codigoVerificacion,
+      fecha: certObj.fechaEmision
+    });
+    if (!abierto) setAviso({ tipo: 'warning', texto: 'Tu navegador bloqueó la ventana del certificado. Permite las ventanas emergentes e inténtalo de nuevo.' });
+  };
 
   const nombresEstado = {
     1: { texto: 'EST001 - Matriculado', color: '#3b82f6' },
     2: { texto: 'EST002 - En curso', color: '#eab308' },
     3: { texto: 'EST003 - Aprobado', color: '#22c55e' },
     4: { texto: 'EST004 - Reprobado', color: '#ef4444' },
-    5: { texto: 'EST005 - Certificado', color: '#a855f7' }
+    5: { texto: 'EST005 - Certificado', color: '#a855f7' },
+    6: { texto: 'EST006 - Anulado', color: '#6b7280' }
   };
 
   const equipoInstitucional = [
@@ -129,9 +204,13 @@ export const InformacionAcademica = ({ user }) => {
               </h2>
             </div>
             <span className="badge bg-dark border border-warning text-warning px-3 py-2">
-              {inscripciones.length} Matrícula(s) Activa(s)
+              {inscripciones.filter((i) => (i.idEstado || i.id_estado) !== 6).length} Matrícula(s) Activa(s)
             </span>
           </div>
+
+          {aviso && (
+            <div className={`alert alert-${aviso.tipo} py-2`} role="alert">{aviso.texto}</div>
+          )}
 
           {cargando ? (
             <p className="text-light">Cargando registros académicos desde MySQL...</p>
@@ -149,10 +228,12 @@ export const InformacionAcademica = ({ user }) => {
                     <th>ID Matrícula</th>
                     <th>Curso Oficial</th>
                     <th>Profesor</th>
+                    <th>Pago</th>
                     <th>Estado Académico</th>
                     <th>Calificación</th>
                     <th>Asistencia</th>
                     <th>Certificado</th>
+                    <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -164,28 +245,83 @@ export const InformacionAcademica = ({ user }) => {
                     const estadoObj = nombresEstado[idEst] || nombresEstado[1];
                     const notaObj = calificaciones.find((c) => Number(c.idInscripcion || c.id_inscripcion) === Number(idIns));
                     const asistObj = asistencias.filter((a) => Number(a.idInscripcion || a.id_inscripcion) === Number(idIns));
+                    const presentes = asistObj.filter((a) => a.presente).length;
+                    const pctAsistencia = asistObj.length ? Math.round((presentes * 1000) / asistObj.length) / 10 : 0;
                     const certObj = certificados.find((c) => Number(c.idInscripcion || c.id_inscripcion) === Number(idIns));
 
                     return (
-                      <tr key={idIns}>
+                      <React.Fragment key={idIns}>
+                      <tr>
                         <td><code>#{idIns}</code></td>
                         <td className="fw-bold">{cursoInfo.nombre || `Curso ID ${idCur}`}</td>
                         <td>{cursoInfo.profesor || 'Docente Asignado'}</td>
+                        <td>
+                          {formatoCLP(ins.montoPagado)}
+                          <small className="d-block text-light opacity-75">{textoPago(ins, pagoPorMatricula[ins.idInscripcion])}</small>
+                        </td>
                         <td>
                           <span className="badge" style={{ backgroundColor: estadoObj.color }}>
                             {estadoObj.texto}
                           </span>
                         </td>
                         <td>{notaObj ? <strong>{notaObj.promedioFinal ?? notaObj.nota}</strong> : <span className="text-muted">Pendiente</span>}</td>
-                        <td>{asistObj.length > 0 ? `${asistObj.length} sesión(es)` : <span className="text-muted">Sin registros</span>}</td>
+                        <td>{asistObj.length > 0 ? `${pctAsistencia}% (${presentes}/${asistObj.length} clases)` : <span className="text-muted">Sin registros</span>}</td>
                         <td>
                           {certObj ? (
-                            <span className="badge bg-success">Emitido ({certObj.codigoVerificacion || certObj.codigoCertificado || 'OK'})</span>
+                            <>
+                              <span className="badge bg-success d-block mb-1">Emitido ({certObj.codigoVerificacion || certObj.codigoCertificado || 'OK'})</span>
+                              <button type="button" className="btn btn-success btn-sm" onClick={() => handleDescargar(ins, cursoInfo, notaObj, certObj)}>
+                                Descargar certificado
+                              </button>
+                            </>
                           ) : (
                             <span className="text-muted small">En proceso</span>
                           )}
                         </td>
+                        <td>
+                          {idEst === 4 && !ins.recuperacionSolicitada && (
+                            <button type="button" className="btn btn-outline-info btn-sm" onClick={() => { setRecuperando(idIns); setAnulando(null); setMotivo(''); setAviso(null); }}>
+                              Solicitar recuperación
+                            </button>
+                          )}
+                          {idEst === 4 && ins.recuperacionSolicitada && (
+                            <small className="text-info">Recuperación solicitada</small>
+                          )}
+                          {idEst === 1 && (
+                            <button type="button" className="btn btn-outline-warning btn-sm" onClick={() => { setAnulando(idIns); setRecuperando(null); setMotivo(''); setAviso(null); }}>
+                              Anular matrícula
+                            </button>
+                          )}
+                          {idEst === 6 && (
+                            <small className="text-light">Devuelto: {formatoCLP(ins.montoReembolsado)}</small>
+                          )}
+                        </td>
                       </tr>
+                      {anulando === idIns && (
+                        <tr>
+                          <td colSpan={9}>
+                            <form className="d-flex flex-wrap gap-2 align-items-center" onSubmit={confirmarAnulacion}>
+                              <label htmlFor={`motivo-${idIns}`} className="small">Motivo de la anulación (reembolso 100%):</label>
+                              <input id={`motivo-${idIns}`} className="form-control form-control-sm" style={{ maxWidth: '320px' }} maxLength={255} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+                              <button type="submit" className="btn btn-warning btn-sm">Confirmar</button>
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAnulando(null)}>Cancelar</button>
+                            </form>
+                          </td>
+                        </tr>
+                      )}
+                      {recuperando === idIns && (
+                        <tr>
+                          <td colSpan={9}>
+                            <form className="d-flex flex-wrap gap-2 align-items-center" onSubmit={confirmarRecuperacion}>
+                              <label htmlFor={`recuperacion-${idIns}`} className="small">Motivo de la solicitud de recuperación:</label>
+                              <input id={`recuperacion-${idIns}`} className="form-control form-control-sm" style={{ maxWidth: '320px' }} maxLength={255} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+                              <button type="submit" className="btn btn-info btn-sm">Enviar solicitud</button>
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRecuperando(null)}>Cancelar</button>
+                            </form>
+                          </td>
+                        </tr>
+                      )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>

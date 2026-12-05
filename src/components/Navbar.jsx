@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { esAdmin as esAdminRol, rolDe } from '../utils/session';
+import { esAdmin as esAdminRol, esPersonal, rolDe } from '../utils/session';
 
 export const Navbar = ({ cartCount, isLoggedIn, user, onOpenLogin, onLogout }) => {
   const [isOpenSidebar, setIsOpenSidebar] = useState(false);
@@ -11,6 +11,7 @@ export const Navbar = ({ cartCount, isLoggedIn, user, onOpenLogin, onLogout }) =
   // El menú admin se muestra solo si el ROL del usuario es ADMIN (no se infiere del email)
   const rolUsuario = rolDe(user);
   const esAdmin = isLoggedIn && esAdminRol(user);
+  const esStaff = isLoggedIn && esPersonal(user);
 
   return (
     <>
@@ -34,6 +35,11 @@ export const Navbar = ({ cartCount, isLoggedIn, user, onOpenLogin, onLogout }) =
           </div>
 
           <div className="d-flex align-items-center gap-2">
+            {esStaff && (
+              <Link to="/docente" className="btn btn-info btn-sm fw-bold px-3 py-2">
+                📘 PANEL DOCENTE
+              </Link>
+            )}
             {esAdmin && (
               <Link to="/admin" className="btn btn-warning btn-sm fw-bold px-3 py-2">
                 ⚙️ PANEL ADMIN
@@ -113,6 +119,14 @@ export const Navbar = ({ cartCount, isLoggedIn, user, onOpenLogin, onLogout }) =
               <li>
                 <Link className="text-white text-decoration-none fw-bold fs-6 d-block py-1" to="/informacion-academica" onClick={closeSidebar}>
                   INFORMACIÓN ACADÉMICA
+                </Link>
+              </li>
+            )}
+
+            {esStaff && (
+              <li>
+                <Link className="text-info text-decoration-none fw-bold fs-6 d-block py-1" to="/docente" onClick={closeSidebar}>
+                  📘 PANEL DOCENTE
                 </Link>
               </li>
             )}

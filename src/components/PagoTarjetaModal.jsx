@@ -33,11 +33,13 @@ export const PagoTarjetaModal = ({ isOpen, onClose, curso, user, onPagoExitoso }
 
     setError('');
     setProcesando(true);
+    let venta;
     try {
-      await crearInscripcionBackend({
+      // Los datos de la tarjeta solo se validan en el formulario: NO se envían ni se guardan
+      venta = await crearInscripcionBackend({
         idEstudiante: user?.idUsuario,
         idCurso: curso.idNumerico,
-        montoPagado: curso.precio
+        metodoPago: 'Tarjeta'
       });
     } catch (err) {
       setError(`No se pudo completar la inscripción: ${err.message}`);
@@ -53,16 +55,18 @@ export const PagoTarjetaModal = ({ isOpen, onClose, curso, user, onPagoExitoso }
       correo: user?.email || 'estudiante@educapro.cl',
       sede: user?.sede || 'Sede Central / Online',
       metodoPago: 'Tarjeta Crédito / Débito',
+      estadoPago: 'pagado',
       cursos: [
         {
           id: curso.id,
           codigo: curso.codigo || curso.id,
           nombre: curso.nombre,
           profesor: curso.profesor || 'Docente Asignado',
-          precio: curso.precio
+          precio: Number(venta?.montoPagado ?? curso.precio),
+          idInscripcion: venta?.idInscripcion
         }
       ],
-      total: curso.precio
+      total: Number(venta?.montoPagado ?? curso.precio)
     };
 
     if (onPagoExitoso) onPagoExitoso(curso);

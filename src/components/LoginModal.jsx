@@ -87,7 +87,7 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
             <button type="button" className="btn-close btn-close-white" onClick={onClose}></button>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <div className="modal-body p-4">
               <div className="btn-group w-100 mb-3" role="group">
                 <button
@@ -116,9 +116,11 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
                 <>
                   <div className="row g-2 mb-3">
                     <div className="col-6">
-                      <label className="form-label fw-semibold">Nombre *</label>
+                      <label htmlFor="login-nombre" className="form-label fw-semibold">Nombre *</label>
                       <input
                         type="text"
+                        id="login-nombre"
+                        autoComplete="given-name"
                         name="nombre"
                         className={`form-control ${errores.nombre ? 'is-invalid' : ''}`}
                         placeholder="Ej: Fernanda"
@@ -128,9 +130,11 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
                       {errores.nombre && <div className="invalid-feedback">{errores.nombre}</div>}
                     </div>
                     <div className="col-6">
-                      <label className="form-label fw-semibold">Apellido *</label>
+                      <label htmlFor="login-apellido" className="form-label fw-semibold">Apellido *</label>
                       <input
                         type="text"
+                        id="login-apellido"
+                        autoComplete="family-name"
                         name="apellido"
                         className={`form-control ${errores.apellido ? 'is-invalid' : ''}`}
                         placeholder="Ej: González"
@@ -143,9 +147,11 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
 
                   <div className="row g-2 mb-3">
                     <div className="col-6">
-                      <label className="form-label fw-semibold">RUT *</label>
+                      <label htmlFor="login-rut" className="form-label fw-semibold">RUT *</label>
                       <input
                         type="text"
+                        id="login-rut"
+                        autoComplete="off"
                         name="rut"
                         className={`form-control ${errores.rut ? 'is-invalid' : ''}`}
                         placeholder="12.345.678-9"
@@ -155,9 +161,12 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
                       {errores.rut && <div className="invalid-feedback">{errores.rut}</div>}
                     </div>
                     <div className="col-6">
-                      <label className="form-label fw-semibold">Teléfono</label>
+                      <label htmlFor="login-telefono" className="form-label fw-semibold">Teléfono</label>
                       <input
-                        type="text"
+                        type="tel"
+                        id="login-telefono"
+                        autoComplete="tel"
+                        inputMode="tel"
                         name="telefono"
                         className="form-control"
                         placeholder="+56912345678"
@@ -170,9 +179,12 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
               )}
 
               <div className="mb-3">
-                <label className="form-label fw-semibold">Correo Electrónico *</label>
+                <label htmlFor="login-email" className="form-label fw-semibold">Correo Electrónico *</label>
                 <input
                   type="email"
+                  id="login-email"
+                  autoComplete="email"
+                  inputMode="email"
                   name="email"
                   className={`form-control ${errores.email ? 'is-invalid' : ''}`}
                   placeholder="admin@educapro.cl o estudiante@gmail.com"
@@ -183,9 +195,11 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
               </div>
 
               <div className="mb-3">
-                <label className="form-label fw-semibold">Contraseña *</label>
+                <label htmlFor="login-password" className="form-label fw-semibold">Contraseña *</label>
                 <input
                   type="password"
+                  id="login-password"
+                  autoComplete={modoRegistro ? 'new-password' : 'current-password'}
                   name="password"
                   className={`form-control ${errores.password ? 'is-invalid' : ''}`}
                   placeholder="••••••••"
@@ -197,8 +211,9 @@ export const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
 
               {modoRegistro && (
                 <div className="mb-2">
-                  <label className="form-label fw-semibold">Método de Pago Preferido</label>
+                  <label htmlFor="login-metodoPago" className="form-label fw-semibold">Método de Pago Preferido</label>
                   <select
+                    id="login-metodoPago"
                     name="metodoPago"
                     className="form-select"
                     value={formData.metodoPago}

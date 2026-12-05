@@ -7,14 +7,17 @@ import { InformacionAcademica } from './pages/InformacionAcademica';
 import { ContactoPage } from './pages/ContactoPage';
 import { AjustesPage } from './pages/AjustesPage';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { DocentePanel } from './pages/DocentePanel';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { PagoExitoso } from './pages/PagoExitoso';
 import { LoginModal } from './components/LoginModal';
-import { restaurarSesion, guardarSesion, guardarUsuario, limpiarSesion, getToken, segundosRestantes, esAdmin as esAdminRol } from './utils/session';
+import { Footer } from './components/Footer';
+import { restaurarSesion, guardarSesion, guardarUsuario, limpiarSesion, getToken, segundosRestantes, tieneRol } from './utils/session';
 import { refrescarToken, EVENTO_SESION_EXPIRADA } from './services/api';
 
 // Componente para restringir acceso según sesión y rol (IE3.3.3)
-const RutaProtegida = ({ isLoggedIn, user, soloAdmin = false, onOpenLogin, children }) => {
+// roles: lista de roles permitidos (vacía = cualquier usuario autenticado)
+export const RutaProtegida = ({ isLoggedIn, user, roles = [], onOpenLogin, children }) => {
   if (!isLoggedIn || !user) {
     return (
       <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#fff' }}>
@@ -40,15 +43,13 @@ const RutaProtegida = ({ isLoggedIn, user, soloAdmin = false, onOpenLogin, child
     );
   }
 
-  // El acceso de administrador depende SOLO del rol que entrega el backend en el token
-  const esAdmin = esAdminRol(user);
-
-  if (soloAdmin && !esAdmin) {
+  // El acceso depende SOLO del rol que entrega el backend en el token
+  if (roles.length > 0 && !tieneRol(user, ...roles)) {
     return (
-      <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#fff' }}>
-        <h2>⛔ Acceso Denegado (Solo Administradores)</h2>
-        <p style={{ margin: '1rem 0', color: '#cbd5e1' }}>
-          Tu perfil actual (<strong>{user.nombre}</strong>) no tiene permisos de Administrador para gestionar el catálogo ni los reportes.
+      <div style={{ padding: '4rem 2rem', textAlign: 'center' }}>
+        <h2>⛔ Acceso Denegado</h2>
+        <p style={{ margin: '1rem 0' }}>
+          Tu perfil actual (<strong>{user.nombre}</strong>) no tiene permisos para esta sección (requiere rol {roles.join(' o ')}).
         </p>
         <a
           href="/"
@@ -143,6 +144,7 @@ export const App = () => {
 
   return (
     <>
+      <a href="#contenido" className="ep-saltar">Saltar al contenido</a>
       <Navbar 
         cartCount={cart.length} 
         isLoggedIn={isLoggedIn} 
@@ -151,13 +153,16 @@ export const App = () => {
         onLogout={handleLogout} 
       />
 
+      <main id="contenido" className="ep-main">
       <Routes>
         <Route path="/" element={<HomePage onAddToCart={handleAddToCart} isLoggedIn={isLoggedIn} />} />
         <Route 
           path="/categorias" 
           element={
             <CategoriasPage 
+              user={user}
               onAddToCart={handleAddToCart} 
+              onRemoveFromCart={handleRemoveFromCart}
               isLoggedIn={isLoggedIn} 
               onOpenLogin={() => setIsModalOpen(true)} 
             />
@@ -186,10 +191,18 @@ export const App = () => {
         <Route 
           path="/admin" 
           element={
-            <RutaProtegida isLoggedIn={isLoggedIn} user={user} soloAdmin={true} onOpenLogin={() => setIsModalOpen(true)}>
+            <RutaProtegida isLoggedIn={isLoggedIn} user={user} roles={['ADMIN']} onOpenLogin={() => setIsModalOpen(true)}>
               <AdminDashboard />
             </RutaProtegida>
           } 
+        />
+        <Route
+          path="/docente"
+          element={
+            <RutaProtegida isLoggedIn={isLoggedIn} user={user} roles={['ADMIN', 'DOCENTE']} onOpenLogin={() => setIsModalOpen(true)}>
+              <DocentePanel user={user} />
+            </RutaProtegida>
+          }
         />
         <Route 
           path="/checkout" 
@@ -207,6 +220,9 @@ export const App = () => {
         <Route path="/pago-exitoso" element={<PagoExitoso />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </main>
+
+      <Footer />
 
       <LoginModal 
         isOpen={isModalOpen} 
