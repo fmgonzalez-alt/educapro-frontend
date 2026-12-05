@@ -8,7 +8,8 @@ const babelOptions = (conCobertura) => ({
   plugins: conCobertura ? ['istanbul'] : [],
 });
 
-const ARCHIVOS_DE_PRUEBA = /(\.spec\.jsx?|karma\.setup\.js)$/;
+// Archivos de prueba (no se miden en la cobertura): specs, setup y utilidades de src/testing
+const ARCHIVOS_DE_PRUEBA = /(\.spec\.jsx?|karma\.setup\.js|[\\/]testing[\\/].*\.js)$/;
 
 module.exports = function (config) {
   config.set({
@@ -34,6 +35,8 @@ module.exports = function (config) {
       resolve: { extensions: ['.js', '.jsx'] },
       module: {
         rules: [
+          // package.json usa "type": "module": permite importar archivos .js sin escribir la extension
+          { test: /\.m?js$/, resolve: { fullySpecified: false } },
           {
             test: /\.jsx?$/,
             include: path.resolve(__dirname, 'src'),
