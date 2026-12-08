@@ -61,17 +61,17 @@ export const ReportesAdmin = () => {
     <div>
       <form className="row g-2 align-items-end mb-3" onSubmit={filtrar}>
         <div className="col-auto">
-          <label htmlFor="rep-desde" className="form-label small fw-semibold mb-1">Desde</label>
+          <label htmlFor="rep-desde" className="form-label small fw-semibold mb-1 text-light">Desde</label>
           <input id="rep-desde" type="date" className="form-control form-control-sm" value={filtro.desde} onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })} />
         </div>
         <div className="col-auto">
-          <label htmlFor="rep-hasta" className="form-label small fw-semibold mb-1">Hasta</label>
+          <label htmlFor="rep-hasta" className="form-label small fw-semibold mb-1 text-light">Hasta</label>
           <input id="rep-hasta" type="date" className="form-control form-control-sm" value={filtro.hasta} onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })} />
         </div>
         <div className="col-auto">
           <button type="submit" className="btn btn-primary btn-sm">Generar reporte</button>
-          <button type="button" className="btn btn-outline-secondary btn-sm ms-2" onClick={limpiar}>Todo el período</button>
-          <button type="button" className="btn btn-outline-dark btn-sm ms-2" onClick={() => window.print()}>Imprimir</button>
+          <button type="button" className="btn btn-outline-light btn-sm ms-2" onClick={limpiar}>Todo el período</button>
+          <button type="button" className="btn btn-outline-light btn-sm ms-2" onClick={() => window.print()}>Imprimir</button>
         </div>
       </form>
 

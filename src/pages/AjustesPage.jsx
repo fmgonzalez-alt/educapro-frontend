@@ -126,11 +126,11 @@ export const AjustesPage = ({ user, isLoggedIn, onOpenLogin, onUpdateUser }) => 
               </div>
               <div className="col-12 col-md-6">
                 <label htmlFor="aj-email" className="form-label text-light small fw-bold">Correo institucional</label>
-                <input id="aj-email" className="form-control bg-dark text-muted border-secondary" value={datos?.email || user.email || ''} disabled />
+                <input id="aj-email" className="form-control bg-dark text-light border-secondary" value={datos?.email || user.email || ''} disabled />
               </div>
               <div className="col-12 col-md-6">
                 <label htmlFor="aj-rut" className="form-label text-light small fw-bold">RUT</label>
-                <input id="aj-rut" className="form-control bg-dark text-muted border-secondary" value={datos?.rut || user.rut || ''} disabled />
+                <input id="aj-rut" className="form-control bg-dark text-light border-secondary" value={datos?.rut || user.rut || ''} disabled />
               </div>
             </div>
 

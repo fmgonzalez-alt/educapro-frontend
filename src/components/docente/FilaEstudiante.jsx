@@ -4,7 +4,7 @@ import { validarNota } from '../../utils/validaciones';
 
 /**
  * Una fila del libro de clases: notas (POST/PUT/DELETE), asistencia del día (POST),
- * detalle de asistencia (PUT/DELETE) y emisión de certificado (POST).
+ * detalle de asistencia (PUT/DELETE) y certificado: emitir (POST), reemitir (PUT) y revocar (DELETE).
  */
 export const FilaEstudiante = ({
   matricula,
@@ -17,7 +17,9 @@ export const FilaEstudiante = ({
   onMarcarAsistencia,
   onCambiarAsistencia,
   onEliminarAsistencia,
-  onEmitirCertificado
+  onEmitirCertificado,
+  onReemitirCertificado,
+  onRevocarCertificado
 }) => {
   const [notas, setNotas] = useState({
     nota1: calificacion?.nota1 ?? '',
@@ -101,7 +103,13 @@ export const FilaEstudiante = ({
           {matricula.idEstado === 3 && !certificado && (
             <button type="button" className="btn btn-success btn-sm" onClick={() => onEmitirCertificado(matricula)}>Emitir certificado</button>
           )}
-          {certificado && <span className="badge bg-success">{certificado.codigoVerificacion}</span>}
+          {certificado && (
+            <>
+              <span className="badge bg-success me-1">{certificado.codigoVerificacion}</span>
+              <button type="button" className="btn btn-outline-primary btn-sm me-1" onClick={() => onReemitirCertificado(certificado)}>Reemitir (PUT)</button>
+              <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => onRevocarCertificado(certificado)}>Revocar (DELETE)</button>
+            </>
+          )}
           {anulada && <small className="text-muted">Matrícula anulada</small>}
         </td>
       </tr>

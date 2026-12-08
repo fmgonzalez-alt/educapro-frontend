@@ -20,7 +20,7 @@ export const AdminDashboard = ({ pestanaInicial = 'cursos' }) => {
 
   return (
     <div className="container-fluid px-3 px-lg-5 my-4">
-      <h2 className="fw-bold mb-3">Panel de Administración</h2>
+      <h2 className="fw-bold mb-3 text-white">Panel de Administración</h2>
       <ul className="nav nav-tabs mb-4" role="tablist">
         {PESTANAS.map((p) => (
           <li className="nav-item" key={p.id} role="presentation">

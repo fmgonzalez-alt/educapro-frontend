@@ -57,7 +57,7 @@ export const DocentesAdmin = () => {
   return (
     <div>
       {mensaje && <div className={`alert alert-${mensaje.tipo} py-2`} role="alert">{mensaje.texto}</div>}
-      <p className="small text-muted">
+      <p className="small text-light">
         Cada docente puede dictar hasta <strong>{carga.maxCursos} cursos activos</strong> y <strong>{carga.maxHoras} horas</strong>.
       </p>
 

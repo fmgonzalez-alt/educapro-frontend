@@ -1,16 +1,30 @@
-# React + Vite
+# EducaPro — Frontend (React)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Sitio web del instituto **EducaPro**: los estudiantes revisan el catálogo de cursos, se matriculan y pagan en línea, y consultan sus notas, asistencia y certificados. Los docentes registran notas y asistencia, y el administrador gestiona cursos, usuarios, docentes, matrículas, pagos y reportes.
 
-Currently, two official plugins are available:
+- React 19 + Vite, React Router y Bootstrap 5 (diseño responsivo).
+- Se comunica **solo con el API Gateway** (`http://localhost:8080/api/v1`) usando **códigos anónimos** (`C001`…`C110`) y los verbos GET, POST, PUT y DELETE (`src/services/api.js`).
+- Sesión con token JWT, rutas protegidas por rol (ADMIN, DOCENTE, ESTUDIANTE) y renovación automática del token.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Backend (12 microservicios + gateway): https://github.com/fmgonzalez-alt/educapro-backend
 
-## React Compiler
+## Cómo ejecutarlo
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```
+npm install
+npm run dev          # http://localhost:5173
+npm run test:karma   # pruebas Jasmine + Karma con cobertura (coverage-karma/index.html)
+```
 
-## Expanding the ESLint configuration
+El backend debe estar encendido (ver el README del repositorio backend).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `src/pages` | Pantallas: inicio, categorías, pago, información académica, contacto, ajustes, panel docente y panel de administración |
+| `src/components` | Navbar, footer, login, pago con tarjeta y pestañas del administrador (`admin/`) |
+| `src/services/api.js` | Todas las llamadas REST al gateway |
+| `src/utils` | Sesión, validaciones (RUT, correo, notas) y certificado |
+| `src/index.css`, `src/App.css` | Hojas de estilo propias de EducaPro |
+| `*.spec.jsx` | Pruebas unitarias (Jasmine + Karma + React Testing Library) |

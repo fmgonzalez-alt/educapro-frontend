@@ -13,6 +13,8 @@ import {
   actualizarAsistencia,
   eliminarAsistencia,
   emitirCertificado,
+  reemitirCertificado,
+  eliminarCertificado,
   hoyISO
 } from '../services/api';
 import { esAdmin } from '../utils/session';
@@ -103,26 +105,34 @@ export const DocentePanel = ({ user }) => {
     onEmitirCertificado: (m) => ejecutar(
       () => emitirCertificado(m.idInscripcion),
       `Certificado emitido para ${nombre(m.idEstudiante)} (POST).`
-    )
+    ),
+    onReemitirCertificado: (c) => ejecutar(
+      () => reemitirCertificado(c.idCertificado),
+      'Certificado reemitido con un nuevo código de verificación (PUT).'
+    ),
+    onRevocarCertificado: (c) => {
+      if (!window.confirm('¿Revocar este certificado? La matrícula volverá a estado Aprobado.')) return;
+      ejecutar(() => eliminarCertificado(c.idCertificado), 'Certificado revocado (DELETE).');
+    }
   };
 
   const cursoActual = cursos.find((c) => String(c.idNumerico) === String(idCurso));
 
   return (
     <div className="container-fluid px-3 px-lg-5 my-4">
-      <h2 className="fw-bold mb-1">Panel Docente — Libro de clases</h2>
-      <p className="text-muted">Registra notas, asistencia y emite certificados de tus cursos.</p>
+      <h2 className="fw-bold mb-1 text-white">Panel Docente — Libro de clases</h2>
+      <p className="text-light">Registra notas, asistencia y emite certificados de tus cursos.</p>
 
       <div className="row g-2 align-items-end mb-3">
         <div className="col-12 col-md-5">
-          <label htmlFor="docente-curso" className="form-label small fw-semibold">Curso</label>
+          <label htmlFor="docente-curso" className="form-label small fw-semibold text-light">Curso</label>
           <select id="docente-curso" className="form-select" value={idCurso} onChange={(e) => { setIdCurso(e.target.value); setMensaje(null); }}>
             <option value="">-- Selecciona un curso --</option>
             {cursos.map((c) => <option key={c.idNumerico} value={c.idNumerico}>{c.codigo} - {c.nombre}</option>)}
           </select>
         </div>
         <div className="col-6 col-md-3">
-          <label htmlFor="docente-fecha" className="form-label small fw-semibold">Fecha de la clase</label>
+          <label htmlFor="docente-fecha" className="form-label small fw-semibold text-light">Fecha de la clase</label>
           <input id="docente-fecha" type="date" className="form-control" value={fechaClase} max={hoyISO()} onChange={(e) => setFechaClase(e.target.value)} />
         </div>
       </div>

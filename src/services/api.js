@@ -288,6 +288,11 @@ export const fetchCertificadosBackend = () =>
 export const emitirCertificado = (idInscripcion) =>
   peticion('POST', ep('C093'), { idInscripcion }, 'Error al emitir el certificado');
 
+/** Reemitir: el backend genera un nuevo codigo de verificacion (PUT). */
+export const reemitirCertificado = (idCertificado) =>
+  peticion('PUT', ep('C095', idCertificado), {}, 'Error al reemitir el certificado');
+
+/** Revocar: elimina el certificado y la matricula vuelve a Aprobado (DELETE). */
 export const eliminarCertificado = (idCertificado) =>
   peticion('DELETE', ep('C094', idCertificado), undefined, 'Error al eliminar el certificado');
 

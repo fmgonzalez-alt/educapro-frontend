@@ -39,7 +39,7 @@ describe('DocentePanel', () => {
     expect(await screen.findByRole('option', { name: /CRS002/ })).toBeInTheDocument();
   });
 
-  it('registra notas con POST /notas y asistencia con POST /asistencias', async () => {
+  it('registra notas con POST C072 y asistencia con POST C082', async () => {
     const user = userEvent.setup();
     backend();
     render(<DocentePanel user={{ rol: 'DOCENTE', idUsuario: 2 }} />);

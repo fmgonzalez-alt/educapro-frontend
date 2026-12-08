@@ -77,7 +77,7 @@ describe('PagoTarjetaModal', () => {
     expect(screen.getByText(/código cvv válido/i)).toBeInTheDocument();
   });
 
-  it('con datos válidos registra la venta (POST /matriculas), llama a onPagoExitoso, onClose y navega', async () => {
+  it('con datos válidos registra la venta (POST C044), llama a onPagoExitoso, onClose y navega', async () => {
     const user = userEvent.setup();
     instalarFetch([['POST', '/C044', { idInscripcion: 5, montoPagado: 25000 }, 201]]);
     const { onPagoExitoso, onClose } = renderModal();

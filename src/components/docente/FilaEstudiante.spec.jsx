@@ -8,7 +8,9 @@ const handlers = () => ({
   onMarcarAsistencia: jasmine.createSpy('onMarcarAsistencia'),
   onCambiarAsistencia: jasmine.createSpy('onCambiarAsistencia'),
   onEliminarAsistencia: jasmine.createSpy('onEliminarAsistencia'),
-  onEmitirCertificado: jasmine.createSpy('onEmitirCertificado')
+  onEmitirCertificado: jasmine.createSpy('onEmitirCertificado'),
+  onReemitirCertificado: jasmine.createSpy('onReemitirCertificado'),
+  onRevocarCertificado: jasmine.createSpy('onRevocarCertificado')
 });
 
 const renderFila = (props = {}) => {
@@ -102,5 +104,16 @@ describe('FilaEstudiante (libro de clases)', () => {
     expect(screen.queryByRole('button', { name: /guardar notas/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Presente' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Nota 1 de Estudiante Demo')).toBeDisabled();
+  });
+
+  it('con certificado emitido permite reemitir (PUT) y revocar (DELETE)', async () => {
+    const user = userEvent.setup();
+    const cert = { idCertificado: 4, idInscripcion: 10, codigoVerificacion: 'CERT-ABC12345' };
+    const h = renderFila({ matricula: { idInscripcion: 10, idEstudiante: 7, idEstado: 5 }, certificado: cert });
+    expect(screen.getByText('CERT-ABC12345')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /reemitir \(put\)/i }));
+    expect(h.onReemitirCertificado).toHaveBeenCalledWith(cert);
+    await user.click(screen.getByRole('button', { name: /revocar \(delete\)/i }));
+    expect(h.onRevocarCertificado).toHaveBeenCalledWith(cert);
   });
 });

@@ -44,7 +44,7 @@ describe('UsuariosAdmin (CRUD de usuarios del sistema)', () => {
     expect(llamadas('POST').length).toBe(0);
   });
 
-  it('crea un docente con POST /cuentas/admin', async () => {
+  it('crea un docente con POST C013', async () => {
     const user = userEvent.setup();
     render(<UsuariosAdmin />);
     await screen.findByText('admin@educapro.cl');

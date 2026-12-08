@@ -16,7 +16,7 @@ describe('AjustesPage (perfil con GET y PUT reales)', () => {
     expect(onOpenLogin).toHaveBeenCalledTimes(1);
   });
 
-  it('carga los datos del usuario desde el backend (GET /cuentas/{id})', async () => {
+  it('carga los datos del usuario desde el backend (GET C011)', async () => {
     instalarFetch([['GET', '/C011/7', DATOS]]);
     render(<AjustesPage user={userMock} isLoggedIn={true} />);
     expect(await screen.findByDisplayValue('Perez')).toBeInTheDocument();
